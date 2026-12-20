@@ -1,0 +1,4 @@
+node_modules/
+werbevideo/out/standbilder/
+*.log
+.DS_Store

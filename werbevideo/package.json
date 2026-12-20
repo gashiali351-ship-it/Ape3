@@ -1,0 +1,29 @@
+{
+  "name": "autopartsexpress-werbevideo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Werbevideo (Reel 1080x1920) fuer AutoPartsExpress Waldkraiburg",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render Werbevideo out/autopartsexpress-winter.mp4",
+    "stills": "remotion still Werbevideo out/standbilder/1-intro.png --frame=45 && remotion still Werbevideo out/standbilder/2-popup.png --frame=165 && remotion still Werbevideo out/standbilder/3-outro.png --frame=-15",
+    "musik": "python3 scripts/musik.py"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@remotion/cli": "^4.0.550",
+    "@remotion/fonts": "^4.0.550",
+    "@remotion/layout-utils": "^4.0.550",
+    "@remotion/studio": "^4.0.550",
+    "@tabler/icons-react": "^3.60.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}
