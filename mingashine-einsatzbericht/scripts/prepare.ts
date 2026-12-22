@@ -1,0 +1,126 @@
+import {copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync} from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {FPS, ZEIT} from '../src/config';
+import type {Medium, Szene, VideoDaten} from '../src/typen';
+import {bereiteLogo, bereiteMedium} from './lib/medien';
+import {findeOrt} from './lib/orte';
+import {ladeSkript} from './lib/skript';
+import {bereiteMusik, bereiteStimme, schreibeWav} from './lib/ton';
+import {baueUntertitel} from './lib/untertitel';
+import {Bedienfehler, BUILD, EINGABE, finde, info, PUBLIC, schritt, warne, WURZEL} from './lib/werkzeug';
+import {transkribiere} from './lib/whisper';
+import {planeSzenen} from './lib/zeitplan';
+
+const heute = () =>
+  new Intl.DateTimeFormat('de-DE', {day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin'}).format(new Date());
+
+/** Liest /input, bereitet alles auf und schreibt build/video.json. */
+export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<VideoDaten> => {
+  schritt('Eingaben prüfen');
+  const {szenen: skript, datum} = ladeSkript();
+  const pflicht = (name: string) => {
+    const pfad = finde(EINGABE, name);
+    if (!pfad) throw new Bedienfehler(`input/${name} fehlt.`);
+    return pfad;
+  };
+  const voiceover = pflicht('voiceover.mp3');
+  const logo = pflicht('logo.png');
+  const musikDatei = finde(EINGABE, 'musik.mp3');
+  if (!musikDatei) warne('input/musik.mp3 fehlt – das Video wird ohne Musik gerendert.');
+
+  mkdirSync(PUBLIC, {recursive: true});
+  cpSync(path.join(WURZEL, 'assets'), PUBLIC, {recursive: true});
+  mkdirSync(path.join(PUBLIC, 'schrift'), {recursive: true});
+  for (const g of [500, 600, 700, 800]) {
+    copyFileSync(
+      path.join(WURZEL, 'node_modules/@fontsource/inter/files', `inter-latin-${g}-normal.woff2`),
+      path.join(PUBLIC, 'schrift', `inter-${g}.woff2`),
+    );
+  }
+
+  schritt('Bilder und Clips aufbereiten');
+  const cache = new Map<string, Medium>();
+  const medium = async (datei: string) => {
+    if (!cache.has(datei)) cache.set(datei, await bereiteMedium(datei));
+    return cache.get(datei)!;
+  };
+  for (const s of skript) {
+    await medium(s.datei);
+    if (s.paar) await medium(s.paar);
+  }
+  await bereiteLogo(logo);
+  info(`${cache.size} Medien bereit`);
+
+  schritt('Stimme und Untertitel');
+  const stimme = await bereiteStimme(voiceover);
+  if (stimme.dauer < 30 || stimme.dauer > 80) {
+    warne(`Sprachaufnahme ist ${stimme.dauer.toFixed(0)} s lang – gedacht sind 30–80 s.`);
+  }
+  const woerter = await transkribiere(voiceover);
+
+  schritt('Zeitplan');
+  const outroStart = Math.max(
+    ZEIT.stimmeStart + Math.ceil(stimme.ende * FPS) + ZEIT.nachStimme,
+    ZEIT.intro + 2 * FPS,
+  );
+  const gesamtFrames = outroStart + ZEIT.outro;
+  const plan = planeSzenen(skript, woerter, outroStart);
+
+  const szenen: Szene[] = [];
+  for (const [i, s] of skript.entries()) {
+    szenen.push({
+      typ: s.typ,
+      look: s.typ === 'ki' ? 'ki' : (s.phase as 'vorher' | 'nachher'),
+      medium: await medium(s.datei),
+      paar: s.paar ? await medium(s.paar) : undefined,
+      ort: s.ort,
+      zahl: s.zahl,
+      ...plan[i],
+    });
+  }
+
+  schritt('Musik mischen');
+  schreibeWav(path.join(PUBLIC, 'stimme.wav'), stimme.spur);
+  if (musikDatei) {
+    schreibeWav(path.join(PUBLIC, 'musik.wav'), await bereiteMusik(musikDatei, gesamtFrames, stimme, ZEIT.stimmeStart));
+    info('Musik -18 dB, unter der Stimme geduckt');
+  }
+
+  // Intro: 2 KI-Szenen + 1 echtes Vorher-Foto
+  const titel = skript[0].ort;
+  const kartenZiel = findeOrt(titel);
+  if (!kartenZiel) warne(`"${titel}" kenne ich auf der Karte nicht – es wird ganz München markiert.`);
+  const ki = [...new Set(skript.filter((s) => s.typ === 'ki').map((s) => s.datei))].slice(0, 2);
+  const foto = (skript.find((s) => s.phase === 'vorher') ?? skript.find((s) => s.typ === 'foto'))?.datei;
+  const kollage: VideoDaten['kollage'] = [];
+  for (const datei of ki) kollage.push({medium: await medium(datei), look: 'ki'});
+  if (foto) kollage.push({medium: await medium(foto), look: skript.find((s) => s.datei === foto)!.phase as 'vorher'});
+
+  const video: VideoDaten = {
+    gesamtFrames,
+    introFrames: ZEIT.intro,
+    outroStart,
+    datum: optionen.datum ?? datum ?? heute(),
+    titel,
+    kartenZiel: kartenZiel ?? findeOrt('München')!,
+    kollage,
+    szenen,
+    untertitel: baueUntertitel(woerter, ZEIT.stimmeStart, outroStart),
+    audio: {stimme: 'stimme.wav', musik: musikDatei ? 'musik.wav' : null},
+  };
+  writeFileSync(path.join(BUILD, 'video.json'), JSON.stringify(video, null, 2));
+  info(`Gesamtlänge ${(gesamtFrames / FPS).toFixed(1)} s`);
+  return video;
+};
+
+export const zeigeFehler = (e: unknown) => {
+  if (e instanceof Bedienfehler) console.error(`\n✖ ${e.message}\n`);
+  else console.error(e);
+  process.exit(1);
+};
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!existsSync(EINGABE)) mkdirSync(EINGABE);
+  bereiteVor().catch(zeigeFehler);
+}

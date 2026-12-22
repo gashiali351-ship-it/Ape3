@@ -1,0 +1,6 @@
+node_modules/
+build/
+out/*
+!out/.gitkeep
+.whisper/
+.DS_Store
