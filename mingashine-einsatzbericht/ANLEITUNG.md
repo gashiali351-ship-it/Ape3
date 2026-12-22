@@ -53,7 +53,7 @@ Ohne `bei` werden die Szenen gleichmäßig verteilt. Setz es bei 3–5 wichtigen
 ## Untertitel korrigieren
 
 Nach dem ersten Lauf liegt der erkannte Text in `input/untertitel.json`. Tippfehler dort im Feld `text` ändern und neu rendern. Die Korrektur bleibt, bis du `voiceover.mp3` tauschst.
-Wörter, die Whisper immer wieder falsch schreibt, kommen in `src/config.ts` unter `WOERTERBUCH`.
+„Mingashine“ wird automatisch richtig geschrieben. Andere Wörter, die Whisper immer wieder falsch versteht, kommen in `src/config.ts` unter `WOERTERBUCH`.
 
 ## Nützliche Befehle
 
@@ -68,6 +68,7 @@ Farben, Zeiten, Lautstärken und Texte stehen gesammelt in `src/config.ts`.
 
 ## Vor dem Posten
 
+- **Remotion-Lizenz:** kostenlos nur für Einzelpersonen und Firmen mit bis zu 3 Mitarbeitern. Ab 4 Mitarbeitern brauchst du eine Firmenlizenz: https://www.remotion.dev/docs/license/pricing
 - Das mitgelieferte Material in `input/` ist **Demo**: Fotos, Logo, Stimme und Musik sind Platzhalter, die Geschichte ist erfunden.
 - Fotos aus Kundenwohnungen nur mit Einverständnis. In `input/fotos` gehören ausschließlich echte Aufnahmen, denn „ECHTES FOTO“ ist eine Werbeaussage.
 - TikTok und Instagram verlangen bei realistisch wirkenden KI-Bildern die KI-Kennzeichnung. Beim Hochladen einschalten.

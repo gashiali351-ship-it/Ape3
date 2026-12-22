@@ -1,8 +1,11 @@
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {downloadWhisperModel, installWhisperCpp, transcribe} from '@remotion/install-whisper-cpp';
-import {WHISPER, WOERTERBUCH} from '../../src/config';
+import {Readable, Transform} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
+import {setTimeout as warte} from 'node:timers/promises';
+import {installWhisperCpp, transcribe} from '@remotion/install-whisper-cpp';
+import {MARKE_VERHOERT, WHISPER, WOERTERBUCH} from '../../src/config';
 import {Bedienfehler, EINGABE, ffmpeg, info, schritt, TEMP, WURZEL} from './werkzeug';
 
 /** Zeiten in Sekunden, relativ zum Anfang von voiceover.mp3 */
@@ -16,7 +19,7 @@ export const nackt = (s: string) =>
   s.normalize('NFC').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Ersetzt bekannte Verhoerer (config.ts -> WOERTERBUCH), auch wenn Whisper sie in zwei Woerter zerlegt. */
-const korrigiere = (woerter: Wort[]): Wort[] => {
+export const korrigiere = (woerter: Wort[]): Wort[] => {
   const regeln = Object.entries(WOERTERBUCH).map(([falsch, richtig]) => ({
     muster: falsch.split(/\s+/).map(nackt),
     richtig,
@@ -25,7 +28,8 @@ const korrigiere = (woerter: Wort[]): Wort[] => {
   for (let i = 0; i < woerter.length; ) {
     const regel = regeln.find(({muster}) => muster.every((m, k) => woerter[i + k] && nackt(woerter[i + k].text) === m));
     if (!regel) {
-      aus.push(woerter[i++]);
+      const w = woerter[i++];
+      aus.push(MARKE_VERHOERT.test(w.text) ? {...w, text: w.text.replace(/^[\p{L}]+/u, 'Mingashine')} : w);
       continue;
     }
     const letztes = woerter[i + regel.muster.length - 1];
@@ -37,7 +41,9 @@ const korrigiere = (woerter: Wort[]): Wort[] => {
 };
 
 const richteWhisperEin = async () => {
-  if (!existsSync(WHISPER_ORDNER)) {
+  // Auf das fertige Programm pruefen, nicht auf den Ordner: eine abgebrochene Installation wird so wiederholt
+  if (!existsSync(path.join(WHISPER_ORDNER, process.platform === 'win32' ? 'main.exe' : 'main'))) {
+    rmSync(WHISPER_ORDNER, {recursive: true, force: true});
     schritt('Whisper wird einmalig installiert (dauert ein paar Minuten)');
     try {
       await installWhisperCpp({to: WHISPER_ORDNER, version: WHISPER.version, printOutput: false});
@@ -51,25 +57,45 @@ const richteWhisperEin = async () => {
     }
   }
   const modell = path.join(MODELL_ORDNER, `ggml-${WHISPER.modell}.bin`);
-  if (!existsSync(modell)) {
-    schritt(`Sprachmodell "${WHISPER.modell}" wird einmalig geladen`);
-    mkdirSync(MODELL_ORDNER, {recursive: true});
-    let zuletzt = 0;
-    try {
-      await downloadWhisperModel({
-        model: WHISPER.modell,
-        folder: MODELL_ORDNER,
-        printOutput: false,
-        onProgress: (geladen, gesamt) => {
-          const p = Math.floor((geladen / gesamt) * 10) * 10;
-          if (p > zuletzt) info(`${(zuletzt = p)} %`);
-        },
-      });
-    } catch (e) {
-      rmSync(modell, {force: true});
-      throw new Bedienfehler(`Das Sprachmodell konnte nicht geladen werden – Internetverbindung prüfen.\n  Details: ${(e as Error).message}`);
-    }
+  if (existsSync(modell)) return;
+  schritt(`Sprachmodell "${WHISPER.modell}" wird einmalig geladen`);
+  mkdirSync(MODELL_ORDNER, {recursive: true});
+  try {
+    await ladeModell(modell);
+  } catch (e) {
+    throw new Bedienfehler(
+      `Das Sprachmodell konnte nicht geladen werden – Internetverbindung prüfen oder in ein paar Minuten nochmal starten.\n  Details: ${(e as Error).message}`,
+    );
   }
+};
+
+/** Laedt in eine .teil-Datei und benennt erst um, wenn alles da ist – ein Abbruch hinterlaesst nie ein kaputtes Modell. */
+const ladeModell = async (ziel: string) => {
+  const url = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${path.basename(ziel)}`;
+  let antwort = await fetch(url);
+  for (let versuch = 1; (antwort.status === 429 || antwort.status >= 500) && versuch <= 4; versuch++) {
+    info(`Server ausgelastet, neuer Versuch in ${versuch * 20} s`);
+    await antwort.body?.cancel();
+    await warte(versuch * 20_000);
+    antwort = await fetch(url);
+  }
+  if (!antwort.ok || !antwort.body) throw new Error(`Server antwortet mit Status ${antwort.status}`);
+
+  const gesamt = Number(antwort.headers.get('content-length'));
+  let geladen = 0;
+  let zuletzt = 0;
+  const zaehler = new Transform({
+    transform(stueck, _, weiter) {
+      geladen += stueck.length;
+      const p = Math.floor((geladen / gesamt) * 10) * 10;
+      if (p > zuletzt) info(`${(zuletzt = p)} %`);
+      weiter(null, stueck);
+    },
+  });
+  const teil = `${ziel}.teil`;
+  await pipeline(Readable.fromWeb(antwort.body as never), zaehler, createWriteStream(teil));
+  if (geladen !== gesamt) throw new Error(`nur ${geladen} von ${gesamt} Bytes erhalten`);
+  renameSync(teil, ziel);
 };
 
 const speichere = (hash: string, woerter: Wort[]) => {
@@ -84,7 +110,7 @@ const speichere = (hash: string, woerter: Wort[]) => {
  * Wort-Zeitstempel zur Sprachaufnahme. Ergebnis landet in input/untertitel.json und wird erst dann
  * neu erzeugt, wenn sich voiceover.mp3 aendert – Handkorrekturen bleiben also erhalten.
  */
-export const transkribiere = async (voiceover: string): Promise<Wort[]> => {
+export const transkribiere = async (voiceover: string, stichwoerter: string[]): Promise<Wort[]> => {
   const hash = createHash('md5').update(readFileSync(voiceover)).digest('hex');
   if (existsSync(DATEI)) {
     try {
@@ -114,7 +140,8 @@ export const transkribiere = async (voiceover: string): Promise<Wort[]> => {
     tokenLevelTimestamps: true,
     splitOnWord: true,
     printOutput: false,
-    additionalArgs: [['--prompt', WHISPER.hinweis]],
+    // Orte und Stichwoerter aus script.json als Vokabelhilfe
+    additionalArgs: [['--prompt', [WHISPER.hinweis, ...new Set(stichwoerter)].join(' ')]],
   });
 
   // Whisper liefert Wortteile; ein fuehrendes Leerzeichen heisst "neues Wort"

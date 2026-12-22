@@ -89,12 +89,12 @@ export const WHISPER = {
   hinweis: 'Mingashine, Reinigungsfirma aus München.',
 };
 
-/** Was Whisper gern falsch schreibt -> richtig. Gross/Klein und Satzzeichen egal. */
+/** Was Whisper gern falsch schreibt -> richtig. Gross/Klein und Satzzeichen egal, auch mehrere Woerter. */
 export const WOERTERBUCH: Record<string, string> = {
   'minga shine': 'Mingashine',
   'minga schein': 'Mingashine',
-  'mingaschein': 'Mingashine',
-  'mingashein': 'Mingashine',
   'minger shine': 'Mingashine',
-  'mingershine': 'Mingashine',
 };
+
+/** Der Markenname muss immer stimmen: faengt auch Varianten wie "Mingaschein" oder "Mingashinene". */
+export const MARKE_VERHOERT = /^ming(a|er)?sc?h/i;

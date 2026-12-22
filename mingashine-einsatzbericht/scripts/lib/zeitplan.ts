@@ -15,12 +15,29 @@ for (let i = 0; i < 100; i++) {
 /** "Sechs" und "6" sollen gleich sein */
 const vergleich = (s: string) => ZAHLWORT.get(nackt(s)) ?? nackt(s);
 
+const abstand = (a: string, b: string) => {
+  let zeile = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const neu = [i];
+    for (let j = 1; j <= b.length; j++) {
+      neu[j] = Math.min(zeile[j] + 1, neu[j - 1] + 1, zeile[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    zeile = neu;
+  }
+  return zeile[b.length];
+};
+/** Verzeiht kleine Verhoerer bei laengeren Woertern ("Köche" statt "Küche") */
+const klingtWie = (a: string, b: string) =>
+  a === b || abstand(a, b) <= (Math.min(a.length, b.length) >= 8 ? 2 : Math.min(a.length, b.length) >= 5 ? 1 : 0);
+
 const findeStelle = (woerter: Wort[], phrase: string, ab: number): number | null => {
   const gesucht = phrase.split(/\s+/).map(vergleich).filter(Boolean);
   if (gesucht.length === 0) return null;
-  for (let i = 0; i + gesucht.length <= woerter.length; i++) {
-    if (woerter[i].von < ab) continue;
-    if (gesucht.every((g, k) => vergleich(woerter[i + k].text) === g)) return woerter[i].von;
+  for (const gleich of [(a: string, b: string) => a === b, klingtWie]) {
+    for (let i = 0; i + gesucht.length <= woerter.length; i++) {
+      if (woerter[i].von < ab) continue;
+      if (gesucht.every((g, k) => gleich(vergleich(woerter[i + k].text), g))) return woerter[i].von;
+    }
   }
   return null;
 };

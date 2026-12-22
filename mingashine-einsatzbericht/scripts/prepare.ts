@@ -57,7 +57,11 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   if (stimme.dauer < 30 || stimme.dauer > 80) {
     warne(`Sprachaufnahme ist ${stimme.dauer.toFixed(0)} s lang – gedacht sind 30–80 s.`);
   }
-  const woerter = await transkribiere(voiceover);
+  const alsWort = (ort: string) => ort.toLocaleLowerCase('de-DE').replace(/(^|[\s-])\p{L}/gu, (b) => b.toLocaleUpperCase('de-DE'));
+  const woerter = await transkribiere(voiceover, [
+    ...skript.map((s) => `${alsWort(s.ort)}.`),
+    ...skript.flatMap((s) => (s.bei ? [`${s.bei}.`] : [])),
+  ]);
 
   schritt('Zeitplan');
   const outroStart = Math.max(
