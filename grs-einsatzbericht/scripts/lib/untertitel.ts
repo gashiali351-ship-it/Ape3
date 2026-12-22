@@ -2,9 +2,11 @@ import {FPS} from '../../src/config';
 import type {UntertitelBlock} from '../../src/typen';
 import {nackt, type Wort} from './whisper';
 
-/** Passt in zwei Zeilen innerhalb der Safe-Zone */
+/** Laengere Bloecke werden vor einem neuen Teilsatz ("und …", "bis …") geteilt */
 const MAX_WOERTER = 7;
 const MAX_ZEICHEN = 42;
+/** So viel passt gerade noch in zwei Zeilen: bis hier bleibt ein Satzteil immer ganz */
+const ZWEI_ZEILEN = 54;
 /** Sprechpause, die wie ein Satzzeichen zaehlt */
 const PAUSE = 0.35;
 const ZEICHEN = /[.!?…:,;–]["“”»«]?$/;
@@ -45,8 +47,9 @@ const teile = (g: Wort[]): Wort[][] => {
     const kosten = Math.abs(text(links).length - text(rechts).length) + (Math.min(links.length, rechts.length) < 2 ? 40 : 0) - (TEILSATZ.has(nackt(w.text)) ? 25 : 0);
     return {links, rechts, fuge, kosten};
   });
+  const passt = text(g).length <= ZWEI_ZEILEN;
   // Gibt es keine saubere Fuge, bleibt der Satzteil lieber ganz (dann eben drei Zeilen)
-  const beste = stellen.filter((s) => s.fuge).sort((a, b) => a.kosten - b.kosten)[0];
+  const beste = stellen.filter((s) => s.fuge && (!passt || TEILSATZ.has(nackt(s.rechts[0].text)))).sort((a, b) => a.kosten - b.kosten)[0];
   return beste ? [...teile(beste.links), ...teile(beste.rechts)] : [g];
 };
 
