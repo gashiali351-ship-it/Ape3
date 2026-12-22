@@ -7,7 +7,7 @@
   { "typ": "foto", "datei": "spuele-vorher.mp4",    "phase": "vorher",  "bei": "Und da steht sie" },
   { "typ": "foto", "datei": "spuele-vorher.mp4",    "phase": "vorher",  "bei": "Manche würden", "ab": 4.5, "uebergang": "blende" },
   { "typ": "ki",   "datei": "material.mp4",  "phase": "story", "bei": "Null Ausreden", "zahl": "0 AUSREDEN" },
-  { "typ": "ki",   "datei": "schrubben.mp4", "phase": "story", "bei": "Handschuhe an" },
+  { "typ": "ki",   "datei": "schrubben.mp4", "phase": "story" },
   { "typ": "foto", "datei": "spuele-schrubben.mp4", "phase": "vorher",  "bei": "Streifen für Streifen", "ab": 7.6, "uebergang": "blende" },
   { "typ": "foto", "datei": "spuele-nachher.jpg",   "phase": "nachher", "bei": "Und dann das", "paar": "spuele-vorher.jpg" },
   { "typ": "foto", "datei": "spuele-nachher.mp4",   "phase": "nachher", "bei": "Keine neue Spüle", "ab": 1.6, "uebergang": "blende" },

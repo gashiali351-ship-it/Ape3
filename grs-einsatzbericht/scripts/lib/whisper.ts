@@ -6,6 +6,7 @@ import {pipeline} from 'node:stream/promises';
 import {setTimeout as warte} from 'node:timers/promises';
 import {installWhisperCpp, transcribe} from '@remotion/install-whisper-cpp';
 import {MARKE_VERHOERT, WHISPER, WOERTERBUCH} from '../../src/config';
+import {findePausen, rasteEin} from './takt';
 import {Bedienfehler, EINGABE, ffmpeg, info, schritt, TEMP, WURZEL} from './werkzeug';
 
 /** Zeiten in Sekunden, relativ zum Anfang von voiceover.mp3 */
@@ -128,7 +129,7 @@ export const transkribiere = async (voiceover: string, orte: string[]): Promise<
   schritt('Sprachaufnahme wird transkribiert');
   mkdirSync(TEMP, {recursive: true});
   const wav = path.join(TEMP, 'whisper.wav');
-  await ffmpeg('ffmpeg', ['-y', '-i', voiceover, '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]);
+  await ffmpeg('ffmpeg', ['-y', '-i', voiceover, '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-map_metadata', '-1', '-bitexact', wav]);
 
   const {transcription} = await transcribe({
     inputPath: wav,
@@ -159,7 +160,10 @@ export const transkribiere = async (voiceover: string, orte: string[]): Promise<
   }
   if (woerter.length === 0) throw new Bedienfehler('Whisper hat in voiceover.mp3 keine Sprache erkannt.');
 
-  const fertig = korrigiere(woerter);
+  // Wellenform hinter dem 44 Byte langen WAV-Kopf (ffmpeg haengt mit -bitexact keine Zusatzfelder an)
+  const pcm = readFileSync(wav).subarray(44);
+  const pausen = findePausen(new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~1))), 16000);
+  const fertig = rasteEin(korrigiere(woerter), pausen);
   speichere(hash, fertig);
   info(`${fertig.length} Wörter erkannt -> input/untertitel.json (dort Tippfehler korrigieren)`);
   return fertig;

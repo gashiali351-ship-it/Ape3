@@ -72,6 +72,7 @@ Acht fertige Szenen mit derselben GRS-Figur, je 5 Sekunden:
 ## Untertitel korrigieren
 
 Nach dem ersten Lauf liegt der erkannte Text in `input/untertitel.json`. Tippfehler dort im Feld `text` ändern und neu rendern. Die Korrektur bleibt, bis du `voiceover.mp3` tauschst.
+Die Zeiten rasten automatisch an den Sprechpausen der Aufnahme ein.
 Getrennt wird nur an Satzzeichen, Sprechpausen und zwischen Satzteilen. Fehlt ein Umbruch, setz im Feld `text` ein Komma oder einen Punkt.
 „GRS“ wird automatisch richtig geschrieben. Andere Wörter, die Whisper immer wieder falsch versteht, kommen in `src/config.ts` unter `WOERTERBUCH`.
 
@@ -89,7 +90,8 @@ Zeiten, Lautstärken und Texte stehen gesammelt in `src/config.ts`.
 
 ## Vor dem Posten
 
-- **Stimme und Musik** in `input/` sind Demo-Material. Sprich den Text selbst ein.
+- **Musik** in `input/` ist Demo-Material.
+- **KI-Stimme (ElevenLabs):** gewerblich nur mit Bezahltarif. Den Text nur **einmal** in die Aufnahme nehmen und als `input/voiceover.mp3` speichern. Danach `untertitel.json` kontrollieren.
 - **Remotion-Lizenz:** kostenlos nur für Einzelpersonen und Firmen mit bis zu 3 Mitarbeitern. Ab 4 Mitarbeitern brauchst du eine Firmenlizenz: https://www.remotion.dev/docs/license/pricing
 - Aufnahmen aus Kundenwohnungen nur mit Einverständnis. In `input/fotos` gehören ausschließlich echte Aufnahmen, denn „ECHTES FOTO“ ist eine Werbeaussage. Der Ordner wird nicht ins Git-Repository übernommen.
 - TikTok und Instagram verlangen bei realistisch wirkenden KI-Bildern die KI-Kennzeichnung.
