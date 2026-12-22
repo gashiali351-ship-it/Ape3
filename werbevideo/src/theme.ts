@@ -6,7 +6,7 @@ export const HOEHE = 1920;
 export const DAUER = {
   intro: 90, // 3,0 s
   produkt: 120, // 4,0 s
-  outro: 120, // 4,0 s
+  outro: 180, // 6,0 s – so lang braucht der Sprecher für Name, Adresse und Slogan
 };
 
 /** Ablauf innerhalb eines Produktblocks (Frames ab Blockbeginn) */

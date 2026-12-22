@@ -20,8 +20,8 @@ import { DAUER, FARBE } from "./theme";
 
 export type VideoProps = {
   inhalt: Inhalt;
-  /** Wird in Root.tsx geprüft: liegt die Musikdatei vor? */
-  hatMusik: boolean;
+  /** Wird in Root.tsx geprüft: liegt die Tonspur vor? */
+  hatTon: boolean;
 };
 
 export const gesamtDauer = (anzahl: number) =>
@@ -37,7 +37,7 @@ const Abblende: React.FC<{ ende: number }> = ({ ende }) => {
   return <AbsoluteFill style={{ backgroundColor: "#000", opacity: deck }} />;
 };
 
-export const Werbevideo: React.FC<VideoProps> = ({ inhalt, hatMusik }) => {
+export const Werbevideo: React.FC<VideoProps> = ({ inhalt, hatTon }) => {
   const [bereit, setBereit] = useState(false);
   const [sperre] = useState(() => delayRender("Schriften laden"));
   useEffect(() => {
@@ -76,10 +76,10 @@ export const Werbevideo: React.FC<VideoProps> = ({ inhalt, hatMusik }) => {
         <Outro outro={inhalt.outro} />
       </Sequence>
 
-      {hatMusik ? (
+      {hatTon ? (
         <Audio
-          src={staticFile(inhalt.musik.datei)}
-          volume={inhalt.musik.lautstaerke}
+          src={staticFile(inhalt.ton.datei)}
+          volume={inhalt.ton.lautstaerke}
         />
       ) : null}
     </AbsoluteFill>

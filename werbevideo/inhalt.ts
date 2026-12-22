@@ -74,9 +74,12 @@ export const inhalt = {
     telefon: "", // TODO
   },
 
-  musik: {
-    /** Platzhalter-Spur. Eigene Datei nach public/audio/ legen und hier eintragen */
-    datei: "audio/musik.mp3",
+  ton: {
+    /**
+     * Fertige Tonspur: Sprecher + Musik (npm run ton).
+     * Nur Musik ohne Sprecher: "audio/musik.mp3"
+     */
+    datei: "audio/ton.mp3",
     lautstaerke: 1,
   },
 };

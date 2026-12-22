@@ -17,10 +17,10 @@ export const Root: React.FC = () => (
     height={HOEHE}
     fps={FPS}
     durationInFrames={gesamtDauer(inhalt.produkte.length)}
-    defaultProps={{ inhalt, hatMusik: false } satisfies VideoProps}
+    defaultProps={{ inhalt, hatTon: false } satisfies VideoProps}
     calculateMetadata={({ props }) => ({
       durationInFrames: gesamtDauer(props.inhalt.produkte.length),
-      props: { ...props, hatMusik: gibtEs(props.inhalt.musik.datei) },
+      props: { ...props, hatTon: gibtEs(props.inhalt.ton.datei) },
     })}
   />
 );

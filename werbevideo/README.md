@@ -1,6 +1,6 @@
 # Werbevideo AutoPartsExpress
 
-Hochformat 1080×1920, 30 fps, 23 s – für Reels, TikTok und WhatsApp-Status.
+Hochformat 1080×1920, 30 fps, 25 s – für Reels, TikTok und WhatsApp-Status.
 Gebaut mit [Remotion](https://www.remotion.dev) (React).
 
 Fertiges Video: `out/autopartsexpress-winter.mp4`
@@ -26,13 +26,22 @@ npm run studio    # Vorschau im Browser
 | `src/kamera.ts` | Kamerafahrt über das Foto |
 | `src/illustrationen/` | die vier gezeichneten Produkte (SVG, animiert) |
 | `src/szenen/` | Intro, Produktblock, Outro |
-| `scripts/musik.py` | erzeugt die Platzhalter-Musik |
+| `scripts/musik.py` | erzeugt die Musik |
+| `scripts/sprecher.py` | schneidet die Sprecher-Aufnahme auf die Szenen und mischt sie mit der Musik |
+| `audio-quelle/sprecher-original.mp3` | Sprecher-Aufnahme aus ElevenLabs, am Stück |
 
-## Musik
+## Ton
 
-`public/audio/musik.mp3` ist eine Platzhalter-Spur, komplett synthetisch erzeugt
-(`npm run musik`, braucht Python mit numpy/scipy und ffmpeg) – also ohne Rechte Dritter.
-Eigene Musik: Datei nach `public/audio/` legen und in `inhalt.ts` eintragen.
+`npm run ton` baut die Tonspur `public/audio/ton.mp3` (braucht Python mit numpy/scipy und ffmpeg):
+
+1. `scripts/musik.py` erzeugt die Musik – komplett synthetisch, also ohne Rechte Dritter.
+2. `scripts/sprecher.py` teilt die Aufnahme an den Sprechpausen, legt jede Zeile auf ihre Szene
+   und nimmt die Musik zurück, solange gesprochen wird. Fertige Lautheit: −14 LUFS.
+
+Neue Sprecher-Aufnahme: als `audio-quelle/sprecher-original.mp3` ablegen und die Tabelle `SCHNITT`
+in `scripts/sprecher.py` an die neuen Pausen anpassen (der Befehl dafür steht oben im Skript).
+Eigene Musik: als `public/audio/musik.mp3` ablegen und nur `python3 scripts/sprecher.py` starten.
+Ohne Sprecher: in `inhalt.ts` bei `ton.datei` `"audio/musik.mp3"` eintragen.
 
 ## Hinweis zur Lizenz
 

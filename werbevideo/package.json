@@ -7,7 +7,8 @@
     "studio": "remotion studio",
     "render": "remotion render Werbevideo out/autopartsexpress-winter.mp4",
     "stills": "remotion still Werbevideo out/standbilder/1-intro.png --frame=45 && remotion still Werbevideo out/standbilder/2-popup.png --frame=165 && remotion still Werbevideo out/standbilder/3-outro.png --frame=-15",
-    "musik": "python3 scripts/musik.py"
+    "musik": "python3 scripts/musik.py",
+    "ton": "python3 scripts/musik.py && python3 scripts/sprecher.py"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
