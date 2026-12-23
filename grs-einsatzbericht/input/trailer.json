@@ -1,0 +1,13 @@
+{
+  "trailer": {
+    "satz": "Diese Spüle hat jeder aufgegeben.",
+    "frage": "Kann man das noch retten?",
+    "rueckblende": "3 Stunden vorher",
+    "fokus": [52, 80]
+  },
+  "hinweis": "Ende nicht verpassen",
+  "aufruf": {
+    "frage": "Deine Spüle sieht auch so aus?",
+    "zeilen": ["Schreib uns ‚SPÜLE‘ per Nachricht", "Folge für den nächsten Einsatzbericht"]
+  }
+}

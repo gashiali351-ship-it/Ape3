@@ -294,6 +294,9 @@ export const mischePose = (a: Pose, b: Pose, p: number): Pose => {
       finger: x.finger || y.finger ? m3(x.finger ?? [0, -1, 0.2], y.finger ?? [0, -1, 0.2]) : undefined,
       flaeche: m3(x.flaeche ?? [-s, 0, 0.35], y.flaeche ?? [-s, 0, 0.35]),
       griff: mix(x.griff ?? 0.25, y.griff ?? 0.25, p),
+      spreiz: mix(x.spreiz ?? 0, y.spreiz ?? 0, p),
+      zug: mix(x.zug ?? 0, y.zug ?? 0, p),
+      gross: mix(x.gross ?? 1, y.gross ?? 1, p),
       zeigen: nah.zeigen,
       daumen: nah.daumen,
     };
@@ -310,5 +313,7 @@ export const mischePose = (a: Pose, b: Pose, p: number): Pose => {
     fuesse: [fuss(0), fuss(1)],
     lid: Math.max(a.lid ?? 0, b.lid ?? 0),
     brauen: mix(a.brauen ?? 0, b.brauen ?? 0, p),
+    mund: mix(a.mund ?? 0, b.mund ?? 0, p),
+    augen: mix(a.augen ?? 1, b.augen ?? 1, p),
   };
 };

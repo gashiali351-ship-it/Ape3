@@ -34,10 +34,32 @@ export type Szene = {
 export type UntertitelWort = {text: string; von: number};
 export type UntertitelBlock = {von: number; bis: number; woerter: UntertitelWort[]};
 
+/** Schnelle Montage ganz am Anfang */
+export type TrailerDaten = {
+  satz: string;
+  frage: string;
+  rueckblende: string;
+  /** Ziel des Crash-Zooms im Vorher-Bild, Prozent von links / oben */
+  fokus: [number, number];
+  medien: Record<'schreck' | 'vorher' | 'handschuhe' | 'schrubben' | 'nachher' | 'staunt', Medium>;
+};
+export type AufrufDaten = {frage: string; zeilen: string[]; figur: Medium};
+
+/**
+ * Aufbau: Trailer | Story (Intro, Szenen) | Aufruf | Outro.
+ * Alle Zeiten ausser gesamtFrames zaehlen ab Beginn der Story.
+ */
 export type VideoDaten = {
   gesamtFrames: number;
+  /** Laenge des Trailers = Beginn der Story im Video, 0 ohne Trailer */
+  storyAb: number;
   introFrames: number;
+  /** Ende der Szenen, Beginn des Aufrufs */
+  storyEnde: number;
   outroStart: number;
+  trailer: TrailerDaten | null;
+  hinweis: {text: string; von: number; dauer: number} | null;
+  aufruf: AufrufDaten | null;
   datum: string;
   titel: string;
   /** Akzentfarbe aus dem Logo, #rrggbb */

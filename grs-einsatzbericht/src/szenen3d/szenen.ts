@@ -503,4 +503,162 @@ const fertig = (akzent: string): Buehne => {
   };
 };
 
-export const SZENEN: Record<string, (akzent: string) => Buehne> = {anfahrt, gehweg, haus, klingeln, tuer, material, schrubben, fertig};
+// ---------- Trailer und Aufruf ----------
+
+/** Kueche mit Kundin: Buehne fuer die beiden Reaktionen im Trailer */
+const kundenkueche = (akzent: string) => {
+  const b = new Bau(7, akzent, 0x141b24);
+  raum(b);
+  b.spuelzeile(null);
+  kuechenlicht(b);
+  // Gesicht ist hier die Hauptsache: weiches Licht von vorn
+  b.strahler(0xffeedd, 2.5, [0.5, 1.75, 1.4], [0, 1.5, -0.5], 0.5, 0.9, false);
+  const f = new Figur(akzent, 'kundin');
+  f.gruppe.scale.setScalar(0.95);
+  b.scene.add(f.gruppe);
+  return {b, f};
+};
+
+/** Trailer – Kundin sieht die Spuele und schlaegt die Haende vors Gesicht */
+const kundinSchreck = (akzent: string): Buehne => {
+  const {b, f} = kundenkueche(akzent);
+  return {
+    scene: b.scene,
+    kamera: b.kamera,
+    bewege: (t) => {
+      const steh: Pose = {...steht(t), x: 0.02, z: -0.5, rumpf: [0.06, 0, 0], kopf: [0.1, 0, 0], brauen: 0.009, augen: 1.16, mund: 0.42, lid: -0.2};
+      const vorn: Pose = {...steh, haende: [-1, 1].map((s) => ({ziel: [s * 0.17, 1.33, 0.27], ellbogen: [s * 0.8, -1, -0.2], finger: [-s * 0.15, 1, 0], flaeche: [0, 0, -1], griff: 0.12, spreiz: 1})) as Pose['haende']};
+      // Finger gespreizt: sie linst zwischen ihnen durch
+      const gesicht: Pose = {
+        ...vorn, rumpf: [0.12, 0, 0], kopf: [0.16, Math.sin(t * 17) * 0.05, 0.03], mund: 0.55,
+        haende: [-1, 1].map((s) => ({ziel: [s * 0.078, 1.5, 0.225], ellbogen: [s * 0.9, -0.9, 0.1], finger: [-s * 0.1, 1, -0.12], flaeche: [s * 0.1, 0, -1], griff: 0.06, spreiz: 1})) as Pose['haende'],
+      };
+      f.setze(mischePose(vorn, gesicht, weich(t, 0.06, 0.3)));
+      const k = t / 1;
+      b.kamera.position.set(mix(0.2, 0.12, k), mix(1.5, 1.52, k), mix(0.86, 0.62, k));
+      b.kamera.lookAt(0.02, 1.46, -0.45);
+      b.kamera.fov = 42;
+    },
+  };
+};
+
+/** Trailer – Kundin sieht das Ergebnis, Kinnlade faellt runter */
+const kundinStaunt = (akzent: string): Buehne => {
+  const {b, f} = kundenkueche(akzent);
+  // Das saubere Becken strahlt von unten hoch
+  const glanz = b.strahler(0xdff2ff, 0, [0, 0.9, 0.1], [0, 1.6, -0.45], 0.8, 0.9, false);
+  return {
+    scene: b.scene,
+    kamera: b.kamera,
+    bewege: (t) => {
+      const fall = weich(t, 0.02, 0.2);
+      const nach = Math.sin(klemme((t - 0.2) / 0.22) * Math.PI) * 0.16;
+      glanz.intensity = 1.6 * fall;
+      f.setze({
+        ...steht(t), x: 0.02, z: -0.5,
+        rumpf: [mix(0.1, -0.02, fall), 0, 0],
+        kopf: [mix(0.12, -0.06, fall), 0.02, mix(0, -0.05, fall)],
+        haende: [-1, 1].map((s) => ({ziel: [s * mix(0.2, 0.25, fall), mix(1.3, 1.37, fall), 0.29], ellbogen: [s * 0.9, -1, -0.1], finger: [s * 0.25, 1, 0.1], flaeche: [-s * 0.35, 0, 1], griff: 0.08, spreiz: 1})) as Pose['haende'],
+        mund: mix(0.1, 1, fall) - nach, augen: mix(1, 1.24, fall), brauen: 0.013 * fall, lid: -0.24 * fall,
+      });
+      const k = weich(t, 0, 0.6);
+      b.kamera.position.set(mix(0.1, 0.05, k), 1.5, mix(0.8, 0.52, k));
+      b.kamera.lookAt(0.02, mix(1.45, 1.47, k), -0.45);
+      b.kamera.fov = 42;
+    },
+  };
+};
+
+/** Trailer – Handschuh hochziehen, loslassen, Blick in die Kamera */
+const handschuhe = (akzent: string): Buehne => {
+  const b = new Bau(7, akzent, 0x141b24);
+  raum(b);
+  b.spuelzeile(null);
+  kuechenlicht(b);
+  const f = new Figur(akzent);
+  b.scene.add(f.gruppe);
+  return {
+    scene: b.scene,
+    kamera: b.kamera,
+    bewege: (t) => {
+      const ziehen = weich(t, 0, 0.2);
+      const los = weich(t, 0.22, 0.3);
+      const zug = Math.max(0.02, ziehen * (1 - los));
+      const faust = weich(t, 0.3, 0.42);
+      f.setze({
+        ...steht(t), x: 0.02, z: -0.5,
+        rumpf: [0.08, -0.08, 0], kopf: [0.05, 0.02, 0.03], lid: 0.12, brauen: -0.0035,
+        haende: [
+          {ziel: [-0.13, 1.36 + 0.015 * los, 0.33], ellbogen: [-0.9, -1, 0], finger: [0.06, 1, 0.08], flaeche: [0.5, 0, -0.85], griff: mix(0.04, 1, faust), spreiz: 1 - faust, zug},
+          {ziel: [mix(-0.03, 0.07, los), mix(1.345, 1.22, Math.max(ziehen * 0.45, los)), 0.36], ellbogen: [0.9, -0.7, -0.1], finger: [-1, 0.05, -0.25], flaeche: [-0.25, 0, -1], griff: mix(0.7, 0.3, los)},
+        ],
+      });
+      const k = t / 1;
+      b.kamera.position.set(mix(0.1, 0.06, k), mix(1.42, 1.46, k), mix(0.8, 0.6, k));
+      b.kamera.lookAt(-0.01, 1.45, -0.4);
+      b.kamera.fov = 44;
+    },
+  };
+};
+
+/** Aufruf – aus dem Daumen-hoch von Szene 8 heraus: Arm schwingt vor, Finger zeigt genau in die Kamera */
+const zeigt = (akzent: string): Buehne => {
+  const b = new Bau(7, akzent, 0x141b24);
+  raum(b);
+  b.spuelzeile(null);
+  kuechenlicht(b);
+  const f = new Figur(akzent);
+  b.scene.add(f.gruppe);
+  const schwamm = b.schwamm();
+  schwamm.position.set(0.42, 0.98, 0.1);
+  schwamm.rotation.y = 0.4;
+  const eimer = b.eimer();
+  eimer.position.set(-0.62, 1.38, -0.02);
+  b.kasten(9, 0.1, 9, b.mat(0x8c98a3, 0.95), 0, 3.42, -1);
+  return {
+    scene: b.scene,
+    kamera: b.kamera,
+    bewege: (t) => {
+      // springt mit dem Fingerzeig heran (am Hahn vorbei), danach nur noch langsames Heranfahren
+      const k = weich(t, 0.05, 0.75);
+      const ruhig = klemme(t / 5);
+      b.kamera.position.set(mix(0.1, 0.07, k), mix(1.5, 1.46, k), mix(1.08, 0.6, k) - 0.05 * ruhig);
+      b.kamera.lookAt(0, mix(1.27, 1.46, k), -0.45);
+      b.kamera.fov = mix(56, 64, k);
+      const daumen: Pose = {
+        ...steht(t), x: 0.02, z: FIGUR_Z, rumpf: [0.09, -0.06, 0], kopf: [0, 0, 0.05], brauen: 0.006,
+        haende: [
+          {ziel: [-0.33, 1.005, 0.31], ellbogen: [-0.9, 0.1, -0.6], finger: [0.1, -0.35, 1], flaeche: [0, -1, 0], griff: 0.12},
+          {ziel: [0.27, 1.27, 0.3], ellbogen: [0.6, -1, -0.1], finger: [-0.75, 0.1, 0.65], flaeche: [-0.55, 0, -0.8], griff: 1, daumen: true},
+        ],
+      };
+      // Richtung Schulter -> Linse, zweimal mit Nachdruck
+      const stoss = Math.sin(klemme((t - 0.72) / 0.3) * Math.PI) + Math.sin(klemme((t - 2.2) / 0.32) * Math.PI);
+      const linse = b.kamera.position.clone().sub(new THREE.Vector3(0.02, 0, FIGUR_Z));
+      const hand = new THREE.Vector3(-0.07, 1.36 + 0.006 * stoss, 0.5 + 0.04 * stoss);
+      const innen = new THREE.Vector3(1, -0.3, 0).normalize();
+      // knapp an der Linse vorbei gezielt, damit der Finger als Finger erkennbar bleibt.
+      // Der gestreckte Finger ist leicht zur Handflaeche gebeugt, das wird hier ausgeglichen.
+      const finger = linse.clone().add(new THREE.Vector3(0.12, 0.04, 0)).sub(hand).normalize().addScaledVector(innen, -0.25).normalize();
+      const zeig: Pose = {
+        ...daumen, rumpf: [0.13, 0.16, 0], kopf: [0.03 + 0.05 * stoss, 0.02, -0.05], brauen: 0.008,
+        haende: [
+          {ziel: hand.toArray() as [number, number, number], ellbogen: [-0.9, -0.5, -0.1], finger: finger.toArray() as [number, number, number], flaeche: innen.toArray() as [number, number, number], griff: 1, zeigen: true, gross: 1.5},
+          {ziel: [0.34, 1.005, 0.31], ellbogen: [0.9, 0.1, -0.6], finger: [-0.1, -0.35, 1], flaeche: [0, -1, 0], griff: 0.12},
+        ],
+      };
+      const p = weich(t, 0.12, 0.72);
+      const pose = mischePose(daumen, zeig, p);
+      pose.haende[0].zeigen = p > 0.25;
+      pose.haende[1].daumen = p < 0.3;
+      f.setze(pose);
+    },
+  };
+};
+
+export const SZENEN: Record<string, (akzent: string) => Buehne> = {
+  anfahrt, gehweg, haus, klingeln, tuer, material, schrubben, fertig,
+  'kundin-schreck': kundinSchreck, 'kundin-staunt': kundinStaunt, handschuhe, zeigt,
+};
+/** Szenen, die kuerzer sind als SZENE_SEKUNDEN (Trailer und Aufruf brauchen keine 5 Sekunden) */
+export const KURZ: Record<string, number> = {'kundin-schreck': 1, 'kundin-staunt': 1, handschuhe: 1, zeigt: 4.4};

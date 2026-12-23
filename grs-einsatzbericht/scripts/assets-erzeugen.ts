@@ -1,5 +1,5 @@
 /**
- * Erzeugt die drei Soundeffekte und das Filmkorn in /assets – selbst synthetisiert, also lizenzfrei.
+ * Erzeugt die Soundeffekte und das Filmkorn in /assets – selbst synthetisiert, also lizenzfrei.
  * Nur noetig, wenn du daran drehen willst: npx tsx scripts/assets-erzeugen.ts
  */
 import {mkdirSync} from 'node:fs';
@@ -108,5 +108,69 @@ for (let i = 0; i < 8; i++) {
     korn[p] = Math.max(0, Math.min(255, 128 + gauss * 62));
   }
   await sharp(korn, {raw: {width: G, height: G, channels: 1}}).blur(0.6).png().toFile(path.join(ASSETS, `korn/${i}.png`));
+}
+
+// Schlag: kurzer, trockener Treffer fuer die Schnitte im Trailer
+{
+  const knack = tiefpass(5200);
+  const phase = [0, 0];
+  const wav = baue(
+    0.5,
+    (t, k) => {
+      phase[k] += (TAU * (48 + 130 * Math.exp(-t * 38))) / RATE;
+      return Math.tanh(Math.sin(phase[k]) * 2.2) * Math.exp(-t * 11) + knack(rausch(), k) * Math.exp(-t * 55) * 1.3;
+    },
+    0.85,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/schlag.wav'), wav);
+}
+
+// Zischen: Luftzug fuer Crash-Zoom und Pfeil
+{
+  const [tief, hoch] = [[0, 0], [0, 0]];
+  const wav = baue(
+    0.42,
+    (t, k) => {
+      const huelle = Math.sin(Math.PI * Math.min(1, t / 0.4)) ** 2;
+      const a = 1 - Math.exp((-TAU * (500 + 5200 * huelle)) / RATE);
+      tief[k] += a * (rausch() - tief[k]);
+      hoch[k] += 0.05 * (tief[k] - hoch[k]);
+      return (tief[k] - hoch[k]) * huelle;
+    },
+    0.7,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/zischen.wav'), wav);
+}
+
+// Spulen: Videoband laeuft rueckwaerts, Zwitschern wird schneller, bremst am Ende ab
+{
+  const band = tiefpass(4200);
+  const phase = [0, 0];
+  const wav = baue(
+    0.6,
+    (t, k) => {
+      const tempo = Math.min(1, t / 0.12) * (1 - 0.75 * Math.max(0, (t - 0.44) / 0.16));
+      const stufe = Math.floor(t * 34) * 7.13 + k * 0.4;
+      phase[k] += (TAU * tempo * (900 + 1500 * Math.abs(Math.sin(stufe)))) / RATE;
+      const flattern = 0.55 + 0.45 * Math.sin(TAU * 34 * t);
+      return (Math.sin(phase[k]) * 0.5 * flattern + band(rausch(), k) * 0.55) * tempo;
+    },
+    0.6,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/spulen.wav'), wav);
+}
+
+// Plopp: Nachricht erscheint
+{
+  const phase = [0, 0];
+  const wav = baue(
+    0.22,
+    (t, k) => {
+      phase[k] += (TAU * (420 + 520 * Math.min(1, t / 0.05))) / RATE;
+      return Math.sin(phase[k]) * Math.min(1, t * 500) * Math.exp(-t * 26);
+    },
+    0.6,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/plopp.wav'), wav);
 }
 console.log('assets/ neu erzeugt');

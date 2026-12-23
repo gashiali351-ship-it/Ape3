@@ -1,12 +1,14 @@
 import {copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {FPS, MARKE, ZEIT} from '../src/config';
+import {interpolate} from 'remotion';
+import {AUDIO, AUFRUF_FRAMES, FPS, HINWEIS, MARKE, MONTAGE_FRAMES, TRAILER, TRAILER_FRAMES, ZEIT} from '../src/config';
 import type {Medium, Szene, VideoDaten} from '../src/typen';
 import {bereiteLogo, bereiteMedium, leseAkzent} from './lib/medien';
 import {findeOrt} from './lib/orte';
 import {ladeSkript} from './lib/skript';
 import {bereiteMusik, bereiteStimme, schreibeWav} from './lib/ton';
+import {ladeTrailer} from './lib/trailer';
 import {baueUntertitel} from './lib/untertitel';
 import {Bedienfehler, BUILD, EINGABE, finde, info, PUBLIC, schritt, warne, WURZEL} from './lib/werkzeug';
 import {transkribiere} from './lib/whisper';
@@ -25,10 +27,20 @@ export const legeSchriftAb = () => {
   }
 };
 
+/** Musik im Trailer: Montage laut, Standbild und Rueckspulen fast still, zur Story wieder normal */
+const trailerPegel = (frame: number) =>
+  interpolate(
+    frame,
+    [MONTAGE_FRAMES - 1, MONTAGE_FRAMES + 3, TRAILER_FRAMES - TRAILER.tafel, TRAILER_FRAMES],
+    [AUDIO.musikMontageDb, AUDIO.musikFrageDb, AUDIO.musikFrageDb, 0],
+    {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
+  );
+
 /** Liest /input, bereitet alles auf und schreibt build/video.json. */
 export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<VideoDaten> => {
   schritt('Eingaben prüfen');
   const {szenen: skript, datum} = ladeSkript();
+  const extra = ladeTrailer(skript);
   const pflicht = (name: string) => {
     const pfad = finde(EINGABE, name);
     if (!pfad) throw new Bedienfehler(`input/${name} fehlt.`);
@@ -53,6 +65,14 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
     await medium(s.datei, s.ab);
     if (s.paar) await medium(s.paar);
   }
+  let trailer: VideoDaten['trailer'] = null;
+  if (extra.trailer) {
+    const {satz, frage, rueckblende, fokus, ...bilder} = extra.trailer;
+    const medien = {} as NonNullable<VideoDaten['trailer']>['medien'];
+    for (const [name, b] of Object.entries(bilder)) medien[name as keyof typeof medien] = await medium(b.datei, b.ab);
+    trailer = {satz, frage, rueckblende, fokus, medien};
+  }
+  const aufruf = extra.aufruf ? {...extra.aufruf, figur: await medium(extra.aufruf.figur.datei)} : null;
   await bereiteLogo(logo);
   const akzent = await leseAkzent(logo);
   info(`${cache.size} Medien bereit`);
@@ -66,12 +86,15 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   const woerter = await transkribiere(voiceover, skript.map((s) => alsWort(s.ort)));
 
   schritt('Zeitplan');
-  const outroStart = Math.max(
+  const storyEnde = Math.max(
     ZEIT.stimmeStart + Math.ceil(stimme.ende * FPS) + ZEIT.nachStimme,
     ZEIT.intro + 2 * FPS,
   );
-  const gesamtFrames = outroStart + ZEIT.outro;
-  const plan = planeSzenen(skript, woerter, outroStart);
+  const storyAb = trailer ? TRAILER_FRAMES : 0;
+  const outroStart = storyEnde + (aufruf ? AUFRUF_FRAMES : 0);
+  const gesamtFrames = storyAb + outroStart + ZEIT.outro;
+  const plan = planeSzenen(skript, woerter, storyEnde);
+  const hinweisEnde = Math.round(gesamtFrames / 2) - HINWEIS.vorHaelfte - storyAb;
 
   const szenen: Szene[] = [];
   for (const [i, s] of skript.entries()) {
@@ -89,7 +112,7 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   schritt('Musik mischen');
   schreibeWav(path.join(PUBLIC, 'stimme.wav'), stimme.spur);
   if (musikDatei) {
-    schreibeWav(path.join(PUBLIC, 'musik.wav'), await bereiteMusik(musikDatei, gesamtFrames, stimme, ZEIT.stimmeStart));
+    schreibeWav(path.join(PUBLIC, 'musik.wav'), await bereiteMusik(musikDatei, gesamtFrames, stimme, storyAb + ZEIT.stimmeStart, trailer ? trailerPegel : undefined));
     info('Musik -18 dB, unter der Stimme geduckt');
   }
 
@@ -105,15 +128,20 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
 
   const video: VideoDaten = {
     gesamtFrames,
+    storyAb,
     introFrames: ZEIT.intro,
+    storyEnde,
     outroStart,
+    trailer,
+    hinweis: extra.hinweis ? {text: extra.hinweis, von: hinweisEnde - HINWEIS.dauer, dauer: HINWEIS.dauer} : null,
+    aufruf,
     datum: optionen.datum ?? datum ?? heute(),
     titel,
     akzent,
     kartenZiel: kartenZiel ?? findeOrt('München')!,
     kollage,
     szenen,
-    untertitel: baueUntertitel(woerter, ZEIT.stimmeStart, outroStart),
+    untertitel: baueUntertitel(woerter, ZEIT.stimmeStart, storyEnde),
     audio: {stimme: 'stimme.wav', musik: musikDatei ? 'musik.wav' : null},
   };
   writeFileSync(path.join(BUILD, 'video.json'), JSON.stringify(video, null, 2));

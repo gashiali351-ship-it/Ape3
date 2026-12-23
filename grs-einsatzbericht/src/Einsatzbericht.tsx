@@ -1,11 +1,14 @@
 import {AbsoluteFill, Html5Audio, Sequence, staticFile} from 'remotion';
-import {AUDIO, FARBEN, SCHRIFT, ZEIT} from './config';
+import {AUDIO, AUFRUF_FRAMES, FARBEN, MONTAGE_FRAMES, SCHRIFT, ZEIT} from './config';
+import {AufrufBild, AufrufText, PFEIL_AB, ZEILEN_AB} from './komponenten/Aufruf';
 import {Filmlook} from './komponenten/Filmlook';
 import {FotoLabel, FotoSzene} from './komponenten/FotoSzene';
+import {Hinweis} from './komponenten/Hinweis';
 import {Hud} from './komponenten/Hud';
 import {Intro, KACHEL_START} from './komponenten/Intro';
 import {KiSzene} from './komponenten/KiSzene';
 import {Outro} from './komponenten/Outro';
+import {SCHNITTE, SPULEN_AB, TAFEL_AB, Trailer, TRAILER_LAENGE} from './komponenten/Trailer';
 import {Untertitel} from './komponenten/Untertitel';
 import {Zahl} from './komponenten/Zahl';
 import './schrift';
@@ -20,8 +23,7 @@ const aufAkzent = (hex: string) => {
 };
 
 export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
-  const {szenen, introFrames, outroStart, gesamtFrames, audio} = video;
-  const storyFrames = outroStart - introFrames;
+  const {storyAb, trailer, audio} = video;
 
   return (
     <AbsoluteFill
@@ -32,6 +34,34 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
         ...({'--akzent': video.akzent, '--akzent-rgb': rgb(video.akzent), '--auf-akzent': aufAkzent(video.akzent)} as React.CSSProperties),
       }}
     >
+      <Sequence name="Story" from={storyAb}>
+        <Story video={video} />
+      </Sequence>
+      {trailer ? (
+        <Sequence name="Trailer" durationInFrames={TRAILER_LAENGE}>
+          <Trailer daten={trailer} />
+          {SCHNITTE.slice(1).map((ab) => (
+            <Ton key={ab} datei="schlag" ab={ab} laut={AUDIO.schlag} />
+          ))}
+          <Ton datei="zischen" ab={SCHNITTE[1] - 4} laut={AUDIO.zischen} />
+          <Ton datei="hit" ab={MONTAGE_FRAMES} laut={AUDIO.hit * 0.8} bis={SPULEN_AB} />
+          <Ton datei="spulen" ab={SPULEN_AB} laut={AUDIO.spulen} />
+          <Ton datei="schlag" ab={TAFEL_AB} laut={AUDIO.schlag * 0.7} />
+        </Sequence>
+      ) : null}
+      {audio.musik ? <Html5Audio src={staticFile(audio.musik)} /> : null}
+    </AbsoluteFill>
+  );
+};
+
+/** Alles ab der Karte. Zeiten zaehlen ab hier, der Trailer verschiebt nur den Anfang. */
+const Story: React.FC<{video: VideoDaten}> = ({video}) => {
+  const {szenen, introFrames, storyEnde, outroStart, audio, aufruf, hinweis} = video;
+  const storyFrames = storyEnde - introFrames;
+  const outroFrames = video.gesamtFrames - video.storyAb - outroStart;
+
+  return (
+    <AbsoluteFill>
       {/* --- Bild --- */}
       <Sequence name="Intro" durationInFrames={introFrames + ZEIT.blurUebergang}>
         <Intro titel={video.titel} ziel={video.kartenZiel} kollage={video.kollage} dauer={introFrames} />
@@ -47,6 +77,12 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
           {szene.typ === 'ki' ? <KiSzene szene={szene} /> : <FotoSzene szene={szene} index={i} />}
         </Sequence>
       ))}
+
+      {aufruf ? (
+        <Sequence name="Aufruf" from={storyEnde} durationInFrames={AUFRUF_FRAMES + ZEIT.blurUebergang}>
+          <AufrufBild daten={aufruf} />
+        </Sequence>
+      ) : null}
 
       <Filmlook />
 
@@ -70,9 +106,24 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
           <Hud video={video} />
         </Sequence>
       ) : null}
+      {hinweis ? (
+        <Sequence name="Hinweis" from={hinweis.von} durationInFrames={hinweis.dauer}>
+          <Hinweis text={hinweis.text} dauer={hinweis.dauer} />
+        </Sequence>
+      ) : null}
       <Untertitel bloecke={video.untertitel} />
+      {aufruf ? (
+        <Sequence name="Aufruf Text" from={storyEnde} durationInFrames={AUFRUF_FRAMES + ZEIT.blurUebergang}>
+          <AufrufText daten={aufruf} />
+          <Ton datei="schlag" ab={18} laut={AUDIO.schlag * 0.8} />
+          {aufruf.zeilen.map((_, i) => (
+            <Ton key={i} datei="plopp" ab={ZEILEN_AB[i]} laut={AUDIO.plopp} />
+          ))}
+          <Ton datei="zischen" ab={PFEIL_AB} laut={AUDIO.zischen * 0.6} />
+        </Sequence>
+      ) : null}
 
-      <Sequence name="Outro" from={outroStart} durationInFrames={gesamtFrames - outroStart}>
+      <Sequence name="Outro" from={outroStart} durationInFrames={outroFrames}>
         <Outro />
       </Sequence>
 
@@ -82,7 +133,6 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
           <Html5Audio src={staticFile(audio.stimme)} />
         </Sequence>
       ) : null}
-      {audio.musik ? <Html5Audio src={staticFile(audio.musik)} /> : null}
 
       {video.kollage.map((_, i) => (
         <Ton key={i} datei="klick" ab={KACHEL_START[i]} laut={AUDIO.klickIntro} />
@@ -98,8 +148,8 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
   );
 };
 
-const Ton: React.FC<{datei: string; ab: number; laut: number}> = ({datei, ab, laut}) => (
-  <Sequence from={ab} layout="none" name={`Ton ${datei}`}>
+const Ton: React.FC<{datei: string; ab: number; laut: number; bis?: number}> = ({datei, ab, laut, bis}) => (
+  <Sequence from={ab} durationInFrames={bis ? bis - ab : undefined} layout="none" name={`Ton ${datei}`}>
     <Html5Audio src={staticFile(`sfx/${datei}.wav`)} volume={laut} />
   </Sequence>
 );

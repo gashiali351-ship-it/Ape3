@@ -15,7 +15,8 @@ Beim ersten Render werden zusätzlich ein Browser und das Whisper-Sprachmodell (
    - `input/voiceover.mp3` – Sprachaufnahme, 30–80 s
    - `input/ki/` – die 3D-Szenen. Die liegen schon da und können bleiben. Eigene Clips oder Bilder gehen auch.
 2. **`input/script.json` anpassen** (siehe unten)
-3. **`npm run render`** – das fertige Video liegt in `out/`
+3. **`input/trailer.json` anpassen** (Texte für Trailer und Aufruf)
+4. **`npm run render`** – das fertige Video liegt in `out/`
 
 Länge, Schnitt, Untertitel, Datum, Karte, Musik und Sounds passieren automatisch.
 `logo-grs.png` und `musik.mp3` bleiben einfach liegen. Die Akzentfarbe wird bei jedem Lauf aus dem Blau im Logo gelesen.
@@ -52,9 +53,28 @@ Ohne `bei` werden die Szenen gleichmäßig verteilt. Setz es bei den wichtigen S
 
 **Fotos:** Hochformat. Vorher und Nachher vom selben Standpunkt, sonst wirkt der Wischer nicht. Handyvideos in 4K aufnehmen, 720p wird im Vollbild weich.
 
+## Trailer, Hinweis und Aufruf
+
+Alle Texte stehen in `input/trailer.json`:
+
+| Feld | Bedeutung |
+|---|---|
+| `trailer.satz` | großer Satz in der Montage, kommt Wort für Wort (am besten 4–6 Wörter) |
+| `trailer.frage` | Frage auf dem Standbild |
+| `trailer.rueckblende` | Tafel nach dem Zurückspulen. Die Uhr dreht um genau so viele Stunden zurück, wie da stehen. |
+| `trailer.fokus` | Ziel des Crash-Zooms im Vorher-Foto: Prozent von links, Prozent von oben |
+| `hinweis` | kleiner Text oben rechts, kurz vor der Hälfte |
+| `aufruf.frage` | große Frage, während die Figur in die Kamera zeigt |
+| `aufruf.zeilen` | eine oder zwei Zeilen darunter |
+
+- Vorher- und Nachher-Bild nimmt der Trailer automatisch aus der Szene mit `paar`.
+- Einen Teil weglassen: den Block `trailer`, `hinweis` oder `aufruf` löschen. Ohne die Datei startet das Video direkt mit der Karte.
+- **Bei jedem Einsatz anpassen:** Raum („Spüle“, „Dusche“ …), das Stichwort für die Nachricht und die Stunden. Was da steht, muss stimmen.
+- Der Pfeil zielt auf den Folgen-Knopf der TikTok-App. Bei Instagram sitzt der Knopf woanders.
+
 ## 3D-Szenen
 
-Acht fertige Szenen mit derselben GRS-Figur, je 5 Sekunden:
+Zwölf fertige Szenen, die ersten acht je 5 Sekunden:
 
 | Datei | Was passiert |
 |---|---|
@@ -66,6 +86,10 @@ Acht fertige Szenen mit derselben GRS-Figur, je 5 Sekunden:
 | `material.mp4` | Eimer auf die Platte, Griff zum Schwamm, gut für Zahlen |
 | `schrubben.mp4` | Arm kreist im Becken |
 | `fertig.mp4` | Daumen hoch, Spüle glänzt |
+| `kundin-schreck.mp4` | Trailer: Kundin schlägt die Hände vors Gesicht |
+| `kundin-staunt.mp4` | Trailer: Kundin fällt die Kinnlade runter |
+| `handschuhe.mp4` | Trailer: Figur zieht den Handschuh fest, Blick in die Kamera |
+| `zeigt.mp4` | Aufruf: Figur zeigt mit dem Finger in die Kamera |
 
 `npm run szenen` rendert sie neu, `npm run szenen -- klingeln` nur eine. Nötig ist das nur, wenn du das Logo oder etwas in `src/szenen3d/` änderst.
 

@@ -23,7 +23,6 @@ export const FARBEN = {
   grau: '#A9B7C6',
 };
 
-
 export const MARKE = {
   rubrik: 'EINSATZBERICHT',
   kurz: 'GRS',
@@ -64,6 +63,20 @@ export const ZEIT = {
   blende: 9,
 };
 
+/** Trailer: fuenf Einstellungen, dazwischen ein einziges Bild vom Ergebnis, dann Standbild, Rueckspulen, Texttafel */
+export const TRAILER = {
+  schuss: s(0.43),
+  ergebnis: 1,
+  frage: s(1),
+  spulen: s(0.55),
+  tafel: s(0.95),
+};
+export const MONTAGE_FRAMES = 5 * TRAILER.schuss + TRAILER.ergebnis;
+export const TRAILER_FRAMES = MONTAGE_FRAMES + TRAILER.frage + TRAILER.spulen + TRAILER.tafel;
+export const AUFRUF_FRAMES = s(4);
+/** Kleiner Hinweis kurz vor der Haelfte des Videos */
+export const HINWEIS = {dauer: s(2.7), vorHaelfte: s(0.3)};
+
 /** Mindest- und Wunschlaengen je Szenenart (Frames). */
 export const SZENENLAENGE = {
   ki: {min: s(3), wunsch: s(3.5)},
@@ -86,6 +99,13 @@ export const AUDIO = {
   klickIntro: 0.28,
   shine: 0.55,
   hit: 0.7,
+  schlag: 0.75,
+  zischen: 0.6,
+  spulen: 0.55,
+  plopp: 0.5,
+  /** Musik im Trailer: Montage lauter, beim Standbild fast weg (dB) */
+  musikMontageDb: 7,
+  musikFrageDb: -12,
 };
 
 export const WHISPER = {

@@ -11,12 +11,12 @@ const WECHSEL = 12;
 export const Hud: React.FC<{video: VideoDaten}> = ({video}) => {
   const lokal = useCurrentFrame();
   const frame = lokal + video.introFrames;
-  const ende = video.outroStart - video.introFrames;
+  const ende = video.storyEnde - video.introFrames;
 
   const sichtbar =
     interpolate(lokal, [0, 10], [0, 1], GEKLEMMT) *
     interpolate(lokal, [ende, ende + ZEIT.blurUebergang], [1, 0], GEKLEMMT);
-  const fortschritt = Math.min(1, frame / video.outroStart) * SEGMENTE;
+  const fortschritt = Math.min(1, frame / video.storyEnde) * SEGMENTE;
 
   // Ortswechsel finden
   const nr = Math.max(0, video.szenen.findLastIndex((s) => frame >= s.von));

@@ -103,6 +103,8 @@ export const bereiteMusik = async (
   gesamtFrames: number,
   stimme: Stimme,
   stimmeStart: number,
+  /** Zusaetzlicher Pegel in dB je Frame, z. B. fuer den Trailer */
+  zusatzDb: (frame: number) => number = () => 0,
 ): Promise<Stereo> => {
   const quelle = await dekodiere(datei);
   const laenge = quelle[0].length;
@@ -120,7 +122,7 @@ export const bereiteMusik = async (
     for (let k = -35; k <= 15 && !spricht; k++) spricht = stimme.aktiv[f - start + k] ?? false;
     const ziel = spricht ? db(AUDIO.duckingDb) : 1;
     g += (ziel - g) * (ziel < g ? 0.12 : 0.03);
-    gain[f] = g;
+    gain[f] = g * db(zusatzDb((f / 100) * FPS));
   }
 
   const blende = Math.min(RATE, Math.floor(laenge / 4));
