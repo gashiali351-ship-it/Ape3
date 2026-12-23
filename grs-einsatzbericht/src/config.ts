@@ -118,8 +118,9 @@ export const SPENDE = {
   akzent: '#5EC8F2',
   szenen: [
     {name: 'spende-hook', dauer: s(2), blende: 0, zeile: 'hook', ab: 9},
-    {name: 'spende-feierabend', dauer: s(4), blende: 10, zeile: 'feierabend', ab: 8, figur: true},
-    {name: 'spende-aufstieg', dauer: 62, blende: 10, zeile: 'licht', ab: 14, figur: true},
+    {name: 'spende-feierabend', dauer: s(4), blende: 6, zeile: 'feierabend', ab: 8, figur: true},
+    // kurz geblendet, sonst steht die Figur doppelt im Bild
+    {name: 'spende-aufstieg', dauer: 62, blende: 3, zeile: 'licht', ab: 14, figur: true},
     // kurz geblendet, sonst sieht man zwei Lichter, bevor es sich teilt
     {name: 'spende-stadt', dauer: 88, blende: 4},
     {name: 'spende-fenster', dauer: 54, blende: 14, zeile: 'hier', ab: 14},

@@ -18,15 +18,14 @@ export type MusikPlan = {
   spricht: (frame: number) => boolean;
 };
 
-/** Warme Akkorde in D-Dur, kein Mollakkord traegt allein: [Bass, Toene der Flaeche, Toene der Zupffigur] */
+/** Warme Akkorde in D-Dur, kein Moll: [Bass, Toene der Flaeche, Toene der Zupffigur] */
 const AKKORDE = {
   D: [38, [57, 62, 66, 69], [62, 66, 69, 74, 76, 74]],
   G: [43, [59, 62, 66, 69], [62, 67, 69, 74, 78, 74]],
   A: [45, [57, 61, 64, 69], [61, 64, 69, 73, 76, 73]],
   Fis: [42, [57, 62, 66, 69], [62, 66, 69, 73, 74, 69]],
-  Hm: [47, [57, 62, 66, 69], [62, 66, 69, 74, 78, 74]],
 } as const;
-const FOLGE: (keyof typeof AKKORDE)[] = ['D', 'G', 'D', 'G', 'Fis', 'A', 'Hm', 'G', 'A'];
+const FOLGE: (keyof typeof AKKORDE)[] = ['D', 'D', 'G', 'Fis', 'G', 'A', 'D', 'G', 'A'];
 
 /**
  * Ruhige, warme Musik, komplett selbst erzeugt (lizenzfrei): 80 Schlaege je Minute, weiche Flaeche,
@@ -54,11 +53,11 @@ export const baueSpendenmusik = (plan: MusikPlan): Stereo => {
         let x = 0;
         if (art === 'klavier') {
           // Obertoene klingen schneller aus als der Grundton: gedaempft, wie Filz auf den Saiten
-          for (let h = 1; h <= 5; h++) x += Math.sin(TAU * f * h * Math.sqrt(1 + 0.0004 * h * h) * t) * (0.62 ** (h - 1) / h) * Math.exp(-t * (1.5 + 1.5 * h + f / 700));
-          x *= Math.min(1, t / 0.007);
+          for (let h = 1; h <= 9; h++) x += Math.sin(TAU * f * h * Math.sqrt(1 + 0.0004 * h * h) * t) * (0.8 ** (h - 1) / h ** 0.7) * Math.exp(-t * (1.1 + 0.75 * h + f / 900));
+          x *= 0.85 * Math.min(1, t / 0.005);
         } else if (art === 'flaeche') {
           const huelle = weich(t, 0, 0.9) * (1 - weich(t, dauer - 1.3, dauer));
-          for (let h = 1; h <= 4; h++) x += (Math.sin(TAU * f * h * stimm * t + h) + 0.6 * Math.sin(TAU * f * h * (2 - stimm) * 1.0007 * t)) / h ** 2.1;
+          for (let h = 1; h <= 7; h++) x += (Math.sin(TAU * f * h * stimm * t + h) + 0.6 * Math.sin(TAU * f * h * (2 - stimm) * 1.0007 * t)) / h ** 1.6;
           x *= huelle * (0.9 + 0.1 * Math.sin(TAU * 0.31 * (t + ab) + midi));
         } else {
           x = (Math.sin(TAU * f * t) + 0.42 * Math.sin(TAU * f * 2 * t) + 0.16 * Math.sin(TAU * f * 3 * t)) * Math.min(1, t / 0.05) * (1 - weich(t, dauer - 0.7, dauer)) * (0.55 + 0.45 * Math.exp(-t * 1.1));
@@ -75,8 +74,8 @@ export const baueSpendenmusik = (plan: MusikPlan): Stereo => {
     const dauer = schluss ? laenge - ab : takt + 1.1;
     const weite = 0.75 + 0.25 * weich(ab, teilung - 2.5, teilung);
     flaeche.forEach((m, k) => ton(ab - (i ? 0.35 : 0), m, 0.052 * weite, dauer + 0.35, (k - 1.5) / 2, 'flaeche'));
-    if (ab + takt > teilung) ton(ab - 0.2, flaeche[3] + 12, 0.014, dauer + 0.2, 0.5, 'flaeche');
-    ton(ab, bass, 0.15 * weite, schluss ? dauer : takt + 0.35, 0, 'bass');
+    if (ab + takt > teilung) ton(ab - 0.2, flaeche[3] + 12, 0.022, dauer + 0.2, 0.5, 'flaeche');
+    ton(ab, bass, 0.1 * weite, schluss ? dauer : takt + 0.35, 0, 'bass');
     if (schluss) [62, 66, 69, 74, 78].forEach((m, k) => ton(ab + 0.05 + k * 0.07, m, 0.17 - 0.015 * k, 3, (k - 2) / 3, 'klavier'));
     else figur.forEach((m, k) => ton(ab + (k * takt) / 6 + (k ? 0.006 * Math.sin(i * 7 + k * 3) : 0), m, (k === 0 ? 0.16 : k === 3 ? 0.13 : 0.095) * weite, 2.6, (k - 2.5) / 3.4, 'klavier'));
   });
@@ -90,7 +89,7 @@ export const baueSpendenmusik = (plan: MusikPlan): Stereo => {
       let tief = 0;
       for (let i = 0, p = 0; i < n; i++, p = (p + 1) % d) {
         const y = puffer[p];
-        tief = y * 0.62 + tief * 0.38;
+        tief = y * 0.75 + tief * 0.25;
         puffer[p] = q[i] + tief * 0.87;
         aus[i] += y * 0.125;
       }

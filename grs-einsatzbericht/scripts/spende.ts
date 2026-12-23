@@ -80,7 +80,6 @@ const bereiteSpende = async (marke: Marke): Promise<SpendeDaten> => {
       {datei: 'shine', ab: teilung, laut: 0.45},
       {datei: 'shine', ab: von('spende-fenster') + SPENDE.fensterAn, laut: 0.22},
       {datei: 'hit', ab: endeAb + 2, laut: 0.3},
-      {datei: 'shine', ab: endeAb + 12, laut: 0.35},
     ],
     audio: {stimme: stimme ? 'spende-stimme.wav' : null, musik: 'spende-musik.wav'},
   };

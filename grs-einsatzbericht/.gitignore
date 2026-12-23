@@ -9,3 +9,5 @@ input/fotos/*
 !input/fotos/.gitkeep
 # Angaben, die noch nicht oeffentlich sind (Marke, Logo und Clips mit dem Logo)
 input/privat/
+# halbfertige Clips waehrend des Renderns
+input/ki/.*.teil.mp4

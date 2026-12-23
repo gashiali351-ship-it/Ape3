@@ -31,7 +31,7 @@ export const ladeSpendeText = (): SpendeText => {
 
 const ohneUmbruch = (x: string) => x.replace(/\s*\/\s*/g, ' ');
 
-/** Verteilt Text und Stimme auf die Szenen. Ohne Aufnahme stehen die Texte so lange wie moeglich. */
+/** Verteilt Text und Stimme auf die Szenen. Ohne Aufnahme bauen sich die Texte zuegig auf und stehen dann so lange wie moeglich. */
 export const planeSpende = (text: SpendeText, gehoert: Wort[] | null, dauer = 0) => {
   const [hier, fern] = text.landung.split('|').map((x) => x.trim());
   const stumm = !gehoert;
@@ -56,7 +56,7 @@ export const planeSpende = (text: SpendeText, gehoert: Wort[] | null, dauer = 0)
     return jeZeile[z].map((b, i, je) => {
       let n = 0;
       const neu = new Set(teile[i].split('/').slice(0, -1).map((x) => (n += x.trim().split(/\s+/).length)));
-      return {von: b.von, bis: stumm && i === je.length - 1 ? Math.max(b.bis, letzte - 6) : b.bis, woerter: b.woerter.map((w, k) => (neu.has(k) ? {...w, umbruch: true} : w))};
+      return {von: b.von, bis: stumm && i === je.length - 1 ? Math.max(b.bis, letzte - 6) : b.bis, woerter: b.woerter.map((w, k) => ({...w, ...(stumm ? {von: b.von + k * 3} : {}), ...(neu.has(k) ? {umbruch: true} : {})}))};
     });
   });
 
