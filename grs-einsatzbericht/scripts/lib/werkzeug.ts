@@ -50,3 +50,19 @@ export const finde = (ordner: string, name: string): string | null => {
 
 export const dateien = (ordner: string) =>
   existsSync(ordner) ? readdirSync(ordner).filter((d) => !d.startsWith('.')) : [];
+
+export const zeigeFehler = (e: unknown) => {
+  if (e instanceof Bedienfehler) console.error(`\n✖ ${e.message}\n`);
+  else console.error(e);
+  process.exit(1);
+};
+
+/** Ueberschreibt nie ein fertiges Video: ..._2.mp4, ..._3.mp4 */
+export const freierName = (basis: string) => {
+  let pfad = path.join(AUSGABE, `${basis}.mp4`);
+  for (let i = 2; existsSync(pfad); i++) pfad = path.join(AUSGABE, `${basis}_${i}.mp4`);
+  return pfad;
+};
+
+/** Heutiges Datum in Deutschland, JJJJ-MM-TT */
+export const tagIso = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Berlin'}).format(new Date());

@@ -236,4 +236,22 @@ for (const nr of [1, 2]) {
   }, 0.5);
   schreibeWav(path.join(ASSETS, 'sfx/henkel.wav'), wav);
 }
+
+// Tick: Uhrwerk, trocken, mit leisem Gehaeuse. Zwei Toene fuer Tick und Tack
+for (const [name, hoch] of [['tick', 1], ['tack', 0.82]] as const) {
+  const hell = tiefpass(7000);
+  const wav = baue(
+    0.12,
+    (t, k) => hell(rausch(), k) * Math.exp(-t * 900) * 1.2 + (Math.sin(TAU * 2450 * hoch * t) * 0.8 + Math.sin(TAU * 3920 * hoch * t) * 0.45) * Math.exp(-t * 210) + Math.sin(TAU * 610 * hoch * t) * Math.exp(-t * 90) * 0.5,
+    0.6,
+  );
+  schreibeWav(path.join(ASSETS, `sfx/${name}.wav`), wav);
+}
+
+// Tipp: eine Taste, tief und satt
+{
+  const hell = tiefpass(3800);
+  const wav = baue(0.14, (t, k) => hell(rausch(), k) * Math.exp(-t * 320) * 1.4 + Math.sin(TAU * 185 * t) * Math.exp(-t * 55) * 0.9 + Math.sin(TAU * 92 * t) * Math.exp(-t * 34) * 0.7, 0.7);
+  schreibeWav(path.join(ASSETS, 'sfx/tipp.wav'), wav);
+}
 console.log('assets/ neu erzeugt');

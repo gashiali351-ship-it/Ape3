@@ -153,6 +153,10 @@ const mundflaeche = (form: Mundform, v0: number, b: number, h: number, mund: num
 
 export class Figur {
   readonly gruppe = new THREE.Group();
+  /** Muetze samt Logo, sitzt auf dem Kopf. Zum Abnehmen: `schopf` einblenden und die Muetze frei bewegen. */
+  readonly muetze = new THREE.Group();
+  /** Kurzhaarschnitt unter der Muetze, sonst unsichtbar */
+  readonly schopf = new THREE.Group();
   private rumpf = new THREE.Group();
   private kopf = new THREE.Group();
   private arme: {ober: THREE.Group; unter: THREE.Group; hand: THREE.Group; finger: THREE.Group[][]; daumen: THREE.Group}[] = [];
@@ -281,12 +285,13 @@ export class Figur {
     krone.scale.set(0.0935, 0.098, 0.112);
     krone.position.set(0, 0.05, -0.008);
     krone.rotation.x = -0.07;
-    if (!kundin) kopf.add(krone);
+    if (!kundin) kopf.add(this.muetze, this.schopf);
+    this.muetze.add(krone);
     const schirm = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 16, 0, Math.PI), stoff(blau.clone().multiplyScalar(0.72)));
     schirm.scale.set(0.078, 0.0065, 0.085);
     schirm.position.set(0, 0.0585, 0.083);
     schirm.rotation.x = 0.1;
-    if (!kundin) kopf.add(schirm);
+    this.muetze.add(schirm);
     const logo = new THREE.Mesh(
       new THREE.CylinderGeometry(0.0985, 0.1025, 0.026, 24, 1, true, -0.34, 0.68),
       new THREE.MeshStandardMaterial({map: schriftzug({hell: true}), transparent: true, roughness: 0.8}),
@@ -294,7 +299,19 @@ export class Figur {
     logo.scale.z = 1.05;
     logo.position.set(0, 0.084, -0.004);
     logo.rotation.x = -0.2;
-    if (!kundin) kopf.add(logo);
+    this.muetze.add(logo);
+    // Kurze Haare: Haube bis knapp ueber die Ohren, vorn ein paar Straehnen zur Seite
+    const haube = new THREE.Mesh(new THREE.SphereGeometry(1, 44, 24, 0, Math.PI * 2, 0, Math.PI * 0.52), haar);
+    haube.scale.set(0.0915, 0.1, 0.106);
+    haube.position.set(0, 0.036, -0.014);
+    haube.rotation.x = -0.36;
+    this.schopf.add(haube);
+    for (const [x, y, z, r, w] of [[-0.05, 0.1, 0.05, 0.03, 0.5], [-0.024, 0.113, 0.058, 0.034, 0.32], [0.008, 0.118, 0.058, 0.035, 0.12], [0.038, 0.111, 0.052, 0.032, -0.18], [0.06, 0.096, 0.04, 0.026, -0.42]]) {
+      const straehne = kugel([r, 0.0165, 0.034], [x, y, z], haar);
+      straehne.rotation.set(-0.28, 0.35, w);
+      this.schopf.add(straehne);
+    }
+    this.schopf.visible = false;
 
     // --- Arme mit Haenden
     for (const s of [-1, 1]) {
@@ -537,3 +554,23 @@ export const gehen = (t: number, optionen: {traegt?: boolean; kraft?: number} = 
     lid: blinzeln(t),
   };
 };
+
+export const haengend = (s: 1 | -1) => ({ziel: [s * 0.235, HUEFTE - 0.075, 0.04] as [number, number, number], ellbogen: [s * 0.25, 0, -1] as [number, number, number], flaeche: [-s, 0, 0.15] as [number, number, number], griff: 0.4});
+export const TRAGEND = {ziel: [-0.262, HUEFTE - 0.078, 0.03] as [number, number, number], ellbogen: [-0.3, 0, -1] as [number, number, number], finger: [0, -1, 0] as [number, number, number], flaeche: [1, 0, 0] as [number, number, number], griff: 0.95};
+/** Ruhig stehen: Atmen, minimales Pendeln, Blinzeln */
+export const steht = (t: number, traegt = false): Pose => ({
+  huefte: [Math.sin(t * 1.1) * 0.006, -0.012 + Math.sin(t * 1.9) * 0.003, 0],
+  rumpf: [0.02 + Math.sin(t * 1.9) * 0.008, 0, 0],
+  kopf: [0, Math.sin(t * 0.8) * 0.04, 0],
+  fuesse: stand(),
+  haende: [traegt ? TRAGEND : haengend(-1), haengend(1)],
+  lid: blinzeln(t),
+});
+
+/** Punkt im Raum -> Koordinaten der Figur, die gerade in `p` steht */
+export const zuFigur = (p: Pose, [x, y, z]: V3, skala = 1): V3 => {
+  const [dx, dz, c, s] = [x - (p.x ?? 0), z - (p.z ?? 0), Math.cos(p.blick ?? 0), Math.sin(p.blick ?? 0)];
+  return [(dx * c - dz * s) / skala, y / skala, (dx * s + dz * c) / skala];
+};
+/** Dasselbe fuer Richtungen */
+export const richtung = (p: Pose, r: V3) => zuFigur({...p, x: 0, z: 0}, r);

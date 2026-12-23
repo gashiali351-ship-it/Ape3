@@ -11,12 +11,12 @@ type Stueck = {von: number; bis: number; stille: number};
 
 /**
  * Schneidet die Sprachaufnahme, ohne ein Wort anzufassen:
- * - lange Sprechpausen werden auf AUDIO.pauseMax gekuerzt
+ * - lange Sprechpausen werden auf `pauseMax` gekuerzt
  * - Saetze aus "weglassen" fallen weg
  * - vor Szenen mit "pause" schweigt die Stimme so lange, wie dort steht
  * Die Wortzeiten wandern mit.
  */
-export const schneideStimme = (spur: Stereo, woerter: Wort[], skript: SkriptSzene[], weglassen: string[]): {spur: Stereo; woerter: Wort[]} => {
+export const schneideStimme = (spur: Stereo, woerter: Wort[], skript: SkriptSzene[], weglassen: string[], pauseMax = AUDIO.pauseMax): {spur: Stereo; woerter: Wort[]} => {
   const [l, r] = spur;
   const dauer = l.length / RATE;
   const pausen = findePausen(l, RATE, 1).filter((p) => p.von > 0 && p.bis < dauer);
@@ -49,7 +49,7 @@ export const schneideStimme = (spur: Stereo, woerter: Wort[], skript: SkriptSzen
     ...raus.map((x) => ({...x, stille: 0})),
     ...pausen
       .filter((p) => !raus.some((x) => p.von >= x.von && p.bis <= x.bis))
-      .map((p) => ({...p, stille: wunsch.get(p.bis) ?? Math.min(p.bis - p.von, AUDIO.pauseMax)})),
+      .map((p) => ({...p, stille: wunsch.get(p.bis) ?? Math.min(p.bis - p.von, pauseMax)})),
     ...[...wunsch].filter(([t]) => !pausen.some((p) => p.bis === t)).map(([t, stille]) => ({von: t, bis: t, stille})),
   ].sort((a, b) => a.von - b.von || a.bis - b.bis);
 

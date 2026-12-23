@@ -44,3 +44,16 @@ export const schriftzug = ({hell, unterzeile}: {hell: boolean; unterzeile?: stri
   t.anisotropy = 8;
   return t;
 };
+
+/** Deckende Bildpunkte des hellen Schriftzugs als [u, v] mit v = 0 unten, gleichmaessig ausgeduennt */
+export const schriftpunkte = (abstand: number): [number, number][] => {
+  const c = schriftzug({hell: true}).image as HTMLCanvasElement;
+  const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+  const aus: [number, number][] = [];
+  for (let y = abstand / 2; y < c.height; y += abstand) {
+    for (let x = abstand / 2; x < c.width; x += abstand) {
+      if (d[(Math.floor(y) * c.width + Math.floor(x)) * 4 + 3] > 140) aus.push([x / c.width, 1 - y / c.height]);
+    }
+  }
+  return aus;
+};

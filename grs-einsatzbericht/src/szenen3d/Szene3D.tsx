@@ -73,10 +73,10 @@ class Filmkamera {
   }
 
   /** Weiche Umgebungsspiegelung, damit Edelstahl und Lack nicht tot wirken */
-  richteEin({scene}: Buehne) {
+  richteEin({scene, umgebung = 0.22}: Buehne) {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.22;
+    scene.environmentIntensity = umgebung;
     pmrem.dispose();
   }
 

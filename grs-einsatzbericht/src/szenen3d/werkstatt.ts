@@ -11,6 +11,8 @@ export type Buehne = {
   /** Setzt alles auf den Zeitpunkt t (Sekunden). Muss fuer jedes t unabhaengig funktionieren. */
   bewege: (t: number) => void;
   belichtung?: number;
+  /** Staerke der neutralen Raumspiegelung, nachts fast aus */
+  umgebung?: number;
 };
 
 export const klemme = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));

@@ -15,7 +15,7 @@ import './schrift';
 import type {VideoDaten} from './typen';
 
 const kanaele = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const rgb = (hex: string) => kanaele(hex).join(', ');
+export const rgb = (hex: string) => kanaele(hex).join(', ');
 /** Schrift auf Akzentflaechen: weiss auf dunklem Blau, dunkel auf hellem */
 const aufAkzent = (hex: string) => {
   const [r, g, b] = kanaele(hex);

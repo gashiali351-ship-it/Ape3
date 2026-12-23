@@ -3,7 +3,7 @@ import {BREITE, FARBEN, MARKE, SAFE, ZEIT} from '../config';
 import type {VideoDaten} from '../typen';
 
 const GEKLEMMT = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const SEGMENTE = 5;
+export const SEGMENTE = 5;
 const RAND = 36;
 const WECHSEL = 12;
 
@@ -35,6 +35,15 @@ export const Hud: React.FC<{video: VideoDaten}> = ({video}) => {
     : 1;
 
   return (
+    <HudRahmen links={`${MARKE.rubrik}  ${video.datum}`} fortschritt={fortschritt} sichtbar={sichtbar}>
+      {alterOrt && slide < 1 ? <Ort name={alterOrt} y={-slide * 48} deckkraft={1 - slide} /> : null}
+      <Ort name={ort} y={(1 - slide) * 48} deckkraft={slide} />
+    </HudRahmen>
+  );
+};
+
+/** Fortschrittsleiste und Textzeile. `fortschritt` in Segmenten, rechts steht `children`. */
+export const HudRahmen: React.FC<{links: string; fortschritt: number; sichtbar: number; children: React.ReactNode}> = ({links, fortschritt, sichtbar, children}) => (
     <div style={{position: 'absolute', inset: 0, opacity: sichtbar}}>
       <div style={{position: 'absolute', top: SAFE.oben, left: RAND, width: BREITE - 2 * RAND, display: 'flex', gap: 8}}>
         {Array.from({length: SEGMENTE}, (_, i) => (
@@ -68,20 +77,16 @@ export const Hud: React.FC<{video: VideoDaten}> = ({video}) => {
         }}
       >
         <div style={{fontSize: 24, fontWeight: 600, letterSpacing: 2, opacity: 0.8, whiteSpace: 'pre'}}>
-          {MARKE.rubrik}
-          {'  '}
-          {video.datum}
+          {links}
         </div>
         <div style={{position: 'relative', height: 48, flex: 1, overflow: 'hidden'}}>
-          {alterOrt && slide < 1 ? <Ort name={alterOrt} y={-slide * 48} deckkraft={1 - slide} /> : null}
-          <Ort name={ort} y={(1 - slide) * 48} deckkraft={slide} />
+          {children}
         </div>
       </div>
     </div>
-  );
-};
+);
 
-const Ort: React.FC<{name: string; y: number; deckkraft: number}> = ({name, y, deckkraft}) => (
+export const Ort: React.FC<{name: string; y: number; deckkraft: number}> = ({name, y, deckkraft}) => (
   <div
     style={{
       position: 'absolute',

@@ -75,3 +75,35 @@ export type VideoDaten = {
   untertitel: UntertitelBlock[];
   audio: {stimme: string | null; musik: string | null};
 };
+
+export type TeaserSzene = {
+  /** Name der 3D-Szene */
+  name: string;
+  von: number;
+  dauer: number;
+  /** So lange laeuft die Szene unter der naechsten weiter */
+  nachlauf: number;
+  /** Ueberblendung am Anfang in Frames, 0 = harter Schnitt */
+  blende: number;
+  /** Fertiger Clip. Fehlt er, wird die 3D-Szene direkt gerechnet (nur fuer Standbilder) */
+  medium: Medium | null;
+};
+export type TeaserDaten = {
+  gesamtFrames: number;
+  /** Schnitt auf Schwarz */
+  endeAb: number;
+  /** "MÜNCHEN  23.12.2026" */
+  links: string;
+  /** "NOCH 9 TAGE" */
+  countdown: string;
+  hook: string;
+  zieldatum: string;
+  spruch: string;
+  folgen: string;
+  /** Farbe der Arbeitskleidung aus dem Logo */
+  kleidung: string;
+  szenen: TeaserSzene[];
+  untertitel: UntertitelBlock[];
+  toene: {datei: string; ab: number; laut: number; bis?: number}[];
+  audio: {stimme: string | null; ambient: string | null};
+};

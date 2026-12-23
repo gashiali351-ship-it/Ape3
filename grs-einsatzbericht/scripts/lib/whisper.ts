@@ -99,29 +99,30 @@ const ladeModell = async (ziel: string) => {
   renameSync(teil, ziel);
 };
 
-const speichere = (hash: string, woerter: Wort[]) => {
+const speichere = (datei: string, hash: string, woerter: Wort[]) => {
   const zeilen = woerter.map((w) => `    ${JSON.stringify(w)}`).join(',\n');
   writeFileSync(
-    DATEI,
+    datei,
     `{\n  "hinweis": "Automatisch erzeugt. Tippfehler hier direkt im Feld text korrigieren und neu rendern.",\n  "voiceover": "${hash}",\n  "woerter": [\n${zeilen}\n  ]\n}\n`,
   );
 };
 
 /**
- * Wort-Zeitstempel zur Sprachaufnahme. Ergebnis landet in input/untertitel.json und wird erst dann
+ * Wort-Zeitstempel zur Sprachaufnahme. Ergebnis landet in input/untertitel.json (oder `datei`) und wird erst dann
  * neu erzeugt, wenn sich voiceover.mp3 aendert – Handkorrekturen bleiben also erhalten.
  */
-export const transkribiere = async (voiceover: string, orte: string[]): Promise<Wort[]> => {
+export const transkribiere = async (voiceover: string, orte: string[], {datei = DATEI, hinweis = WHISPER.hinweis} = {}): Promise<Wort[]> => {
+  const name = `input/${path.basename(datei)}`;
   const hash = createHash('md5').update(readFileSync(voiceover)).digest('hex');
-  if (existsSync(DATEI)) {
+  if (existsSync(datei)) {
     try {
-      const alt = JSON.parse(readFileSync(DATEI, 'utf8'));
+      const alt = JSON.parse(readFileSync(datei, 'utf8'));
       if (alt.voiceover === hash) {
-        info(`Untertitel aus input/untertitel.json (${alt.woerter.length} Wörter)`);
+        info(`Untertitel aus ${name} (${alt.woerter.length} Wörter)`);
         return alt.woerter;
       }
     } catch (e) {
-      throw new Bedienfehler(`input/untertitel.json ist kein gültiges JSON: ${(e as Error).message}\n  Reparieren oder Datei löschen.`);
+      throw new Bedienfehler(`${name} ist kein gültiges JSON: ${(e as Error).message}\n  Reparieren oder Datei löschen.`);
     }
   }
 
@@ -142,7 +143,7 @@ export const transkribiere = async (voiceover: string, orte: string[]): Promise<
     splitOnWord: true,
     printOutput: false,
     // Vokabelhilfe. Nur Ortsnamen anhaengen, keine Satzfetzen: deren Satzzeichen landen sonst mitten im Text
-    additionalArgs: [['--prompt', `Einsatzort: ${[...new Set(orte)].join(' und ')}. ${WHISPER.hinweis}`]],
+    additionalArgs: [['--prompt', `Einsatzort: ${[...new Set(orte)].join(' und ')}. ${hinweis}`]],
   });
 
   // Whisper liefert Wortteile; ein fuehrendes Leerzeichen heisst "neues Wort"
@@ -158,13 +159,13 @@ export const transkribiere = async (voiceover: string, orte: string[]): Promise<
       woerter.push({text: sauber, von: offsets.from / 1000, bis: offsets.to / 1000});
     }
   }
-  if (woerter.length === 0) throw new Bedienfehler('Whisper hat in voiceover.mp3 keine Sprache erkannt.');
+  if (woerter.length === 0) throw new Bedienfehler(`Whisper hat in ${path.basename(voiceover)} keine Sprache erkannt.`);
 
   // Wellenform hinter dem 44 Byte langen WAV-Kopf (ffmpeg haengt mit -bitexact keine Zusatzfelder an)
   const pcm = readFileSync(wav).subarray(44);
   const pausen = findePausen(new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~1))), 16000);
   const fertig = rasteEin(korrigiere(woerter), pausen);
-  speichere(hash, fertig);
-  info(`${fertig.length} Wörter erkannt -> input/untertitel.json (dort Tippfehler korrigieren)`);
+  speichere(datei, hash, fertig);
+  info(`${fertig.length} Wörter erkannt -> ${name} (dort Tippfehler korrigieren)`);
   return fertig;
 };

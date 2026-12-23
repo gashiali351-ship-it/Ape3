@@ -1,12 +1,22 @@
-import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import {AKZENT_RESERVE, BREITE, FARBEN, FPS, HOEHE, MARKE} from '../../src/config';
 import type {Medium} from '../../src/typen';
 import {istClip} from './skript';
-import {Bedienfehler, ffmpeg, info, PUBLIC, warne} from './werkzeug';
+import {Bedienfehler, ffmpeg, info, PUBLIC, warne, WURZEL} from './werkzeug';
 
 const ZIEL = path.join(PUBLIC, 'medien');
+
+export const legeSchriftAb = () => {
+  mkdirSync(path.join(PUBLIC, 'schrift'), {recursive: true});
+  for (const g of [500, 600, 700, 800]) {
+    copyFileSync(
+      path.join(WURZEL, 'node_modules/@fontsource/inter/files', `inter-latin-${g}-normal.woff2`),
+      path.join(PUBLIC, 'schrift', `inter-${g}.woff2`),
+    );
+  }
+};
 
 /** Groesse + Aenderungszeit im Namen: getauschte Dateien werden neu aufbereitet, der Rest bleibt gecacht. */
 const zielname = (quelle: string, endung: string, ab = 0) => {

@@ -1,32 +1,22 @@
-import {copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync} from 'node:fs';
+import {cpSync, existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {interpolate} from 'remotion';
 import {AUDIO, AUFRUF_FRAMES, FPS, GERAEUSCHE, HINWEIS, MARKE, MONTAGE_FRAMES, TRAILER, TRAILER_FRAMES, ZEIT} from '../src/config';
 import type {Medium, Szene, VideoDaten} from '../src/typen';
-import {bereiteLogo, bereiteMedium, leseAkzent} from './lib/medien';
+import {bereiteLogo, bereiteMedium, legeSchriftAb, leseAkzent} from './lib/medien';
 import {findeOrt} from './lib/orte';
 import {schneideStimme} from './lib/schnitt';
 import {ladeSkript} from './lib/skript';
 import {bereiteMusik, bereiteStimme, dekodiere, schreibeWav} from './lib/ton';
 import {ladeTrailer} from './lib/trailer';
 import {baueUntertitel} from './lib/untertitel';
-import {Bedienfehler, BUILD, EINGABE, finde, info, PUBLIC, schritt, warne, WURZEL} from './lib/werkzeug';
+import {Bedienfehler, BUILD, EINGABE, finde, info, PUBLIC, schritt, warne, WURZEL, zeigeFehler} from './lib/werkzeug';
 import {transkribiere} from './lib/whisper';
 import {planeSzenen} from './lib/zeitplan';
 
 const heute = () =>
   new Intl.DateTimeFormat('de-DE', {day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin'}).format(new Date());
-
-export const legeSchriftAb = () => {
-  mkdirSync(path.join(PUBLIC, 'schrift'), {recursive: true});
-  for (const g of [500, 600, 700, 800]) {
-    copyFileSync(
-      path.join(WURZEL, 'node_modules/@fontsource/inter/files', `inter-latin-${g}-normal.woff2`),
-      path.join(PUBLIC, 'schrift', `inter-${g}.woff2`),
-    );
-  }
-};
 
 const GEKLEMMT = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 /** Musik im Trailer: Montage laut, Standbild und Rueckspulen fast still, zur Story wieder normal */
@@ -167,12 +157,6 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   writeFileSync(path.join(BUILD, 'video.json'), JSON.stringify(video, null, 2));
   info(`Gesamtlänge ${(gesamtFrames / FPS).toFixed(1)} s`);
   return video;
-};
-
-export const zeigeFehler = (e: unknown) => {
-  if (e instanceof Bedienfehler) console.error(`\n✖ ${e.message}\n`);
-  else console.error(e);
-  process.exit(1);
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

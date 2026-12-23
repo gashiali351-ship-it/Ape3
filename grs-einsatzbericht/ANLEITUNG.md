@@ -86,6 +86,25 @@ Alle Texte stehen in `input/trailer.json`:
 - **Bei jedem Einsatz anpassen:** Raum („Spüle“, „Dusche“ …), das Stichwort für die Nachricht und die Stunden. Was da steht, muss stimmen.
 - Der Pfeil zielt auf den Folgen-Knopf der TikTok-App. Bei Instagram sitzt der Knopf woanders.
 
+## Teaser
+
+Das Ankündigungsvideo mit Countdown läuft getrennt vom Einsatzbericht.
+
+1. Aufnahme als `input/teaser-voiceover.mp3` ablegen. Fehlt sie, läuft der Teaser ohne Stimme und mit geschätzten Untertitel-Zeiten.
+2. `npm run teaser` ausführen. Datum und „NOCH X TAGE“ rechnen sich jeden Tag neu aus. Ergebnis: `out/teaser_[Datum].mp4`
+
+| Befehl | Wirkung |
+|---|---|
+| `npm run teaser` | Teaser mit dem heutigen Datum |
+| `npm run teaser -- --datum 27.12.2026` | Version für einen anderen Tag |
+| `npm run teaser -- --bilder` | nur fünf Standbilder nach `out/teaser_bilder/` |
+| `npm run teaser -- --schnell` | halbe Auflösung zum schnellen Prüfen |
+
+Alle Texte stehen in `input/teaser.json`. Ein `|` trennt die Untertitel-Blöcke, höchstens 4 Wörter pro Block.
+Jeder Satz der Aufnahme wird automatisch auf seine Szene gelegt. Dauert er länger, wächst die Szene mit, der ganze Teaser soll unter 25 s bleiben.
+Hat Whisper ein Wort falsch verstanden: `input/teaser-untertitel.json`.
+Die 3D-Clips `teaser-…` werden beim ersten Lauf gerendert und danach wiederverwendet. Nach Änderungen in `src/szenen3d/` neu rendern: `npm run szenen -- teaser-fenster`.
+
 ## 3D-Szenen
 
 21 fertige Szenen, je 1 bis 5 Sekunden. Passende Geräusche (Klingel, Schritte, Lichtschalter …) kommen automatisch dazu, einstellbar in `src/config.ts` unter `GERAEUSCHE`:

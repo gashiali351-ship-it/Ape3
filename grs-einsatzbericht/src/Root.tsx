@@ -3,7 +3,8 @@ import {AKZENT_RESERVE, BREITE, FPS, HOEHE} from './config';
 import {Einsatzbericht} from './Einsatzbericht';
 import {Szene3D} from './szenen3d/Szene3D';
 import {KURZ, SZENE_SEKUNDEN} from './szenen3d/szenen';
-import type {VideoDaten} from './typen';
+import {Teaser} from './Teaser';
+import type {TeaserDaten, VideoDaten} from './typen';
 
 /** Platzhalter – die echten Daten kommen aus build/video.json (npm run vorbereiten). */
 const LEER: VideoDaten = {
@@ -25,6 +26,11 @@ const LEER: VideoDaten = {
   audio: {stimme: null, musik: null},
 };
 
+const LEERER_TEASER: TeaserDaten = {
+  gesamtFrames: 750, endeAb: 600, links: 'MÜNCHEN', countdown: 'BALD', hook: 'Es ändert sich was.', zieldatum: '01.01.2027', spruch: '', folgen: '',
+  kleidung: AKZENT_RESERVE, szenen: [{name: 'teaser-hook', von: 0, dauer: 60, nachlauf: 0, blende: 0, medium: null}], untertitel: [], toene: [], audio: {stimme: null, ambient: null},
+};
+
 export const Root: React.FC = () => (
   <>
     <Composition
@@ -35,6 +41,16 @@ export const Root: React.FC = () => (
       fps={FPS}
       durationInFrames={LEER.gesamtFrames}
       defaultProps={LEER}
+      calculateMetadata={({props}) => ({durationInFrames: props.gesamtFrames})}
+    />
+    <Composition
+      id="Teaser"
+      component={Teaser}
+      width={BREITE}
+      height={HOEHE}
+      fps={FPS}
+      durationInFrames={LEERER_TEASER.gesamtFrames}
+      defaultProps={LEERER_TEASER}
       calculateMetadata={({props}) => ({durationInFrames: props.gesamtFrames})}
     />
     <Composition

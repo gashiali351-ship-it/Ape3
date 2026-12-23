@@ -77,6 +77,36 @@ export const AUFRUF_FRAMES = s(4);
 /** Kleiner Hinweis kurz vor der Haelfte des Videos */
 export const HINWEIS = {dauer: s(2.7), vorHaelfte: s(0.3)};
 
+/** Teaser (npm run teaser): Zeiten in Frames, Texte stehen in input/teaser.json */
+export const TEASER = {
+  akzent: '#5EC8F2',
+  /** Szenen in Reihenfolge mit Laenge. Braucht die Stimme laenger, waechst die Szene mit. */
+  szenen: [
+    {name: 'teaser-hook', dauer: s(2), blende: 0},
+    {name: 'teaser-nacht', dauer: s(4), blende: 8, zeile: 'nacht', ab: s(0.9)},
+    {name: 'teaser-fenster', dauer: s(4), blende: 14, zeile: 'fenster', ab: s(0.35)},
+    {name: 'teaser-mopp', dauer: 23, blende: 0, zeile: 'schnitte', ab: s(0.1)},
+    {name: 'teaser-boden', dauer: 22, blende: 0},
+    {name: 'teaser-scheibe', dauer: 23, blende: 0},
+    {name: 'teaser-schluessel', dauer: 22, blende: 0},
+    {name: 'teaser-muetze', dauer: s(4), blende: 0, zeile: 'muetze', ab: s(0.45)},
+    {name: 'teaser-turm', dauer: s(3), blende: 10, zeile: 'turm', ab: s(0.3)},
+  ],
+  ende: s(5),
+  endeMin: s(4),
+  maxFrames: s(25),
+  /** Impact-Frame im Hook: die Hand fasst die Muetze */
+  blitz: s(0.5),
+  /** Frames ab Beginn der Muetzen-Szene */
+  muetzeAb: s(1.6),
+  /** Frames ab Beginn der Turm-Szene */
+  stern: s(2.15),
+  /** nach dem Schnitt auf Schwarz: halbe Sekunde Stille, dann tippt das Datum */
+  tippenAb: s(0.5),
+  tippTakt: 4,
+  whisper: 'München schläft. Seit Jahren sorgen wir dafür, dass hier alles glänzt. Leise. Zuverlässig. Jeden Tag. Gleiches Team, neuer Name.',
+};
+
 /** Mindest- und Wunschlaengen je Szenenart (Frames). */
 export const SZENENLAENGE = {
   ki: {min: s(0.8), wunsch: s(2)},

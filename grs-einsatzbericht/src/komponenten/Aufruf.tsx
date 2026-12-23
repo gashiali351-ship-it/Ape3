@@ -77,13 +77,14 @@ export const AufrufText: React.FC<{daten: AufrufDaten}> = ({daten}) => {
   );
 };
 
-/** Pfeil zeichnet sich von der Folgen-Zeile hoch zum Folgen-Knopf und stupst ihn dann an. */
-const Pfeil: React.FC<{frame: number}> = ({frame}) => {
+/** Pfeil zeichnet sich von der Folgen-Zeile hoch zum Folgen-Knopf und stupst ihn dann an. `zart` = duenn, ohne weissen Rand. */
+export const Pfeil: React.FC<{frame: number; zart?: boolean}> = ({frame, zart = false}) => {
   if (frame < 0) return null;
   const zug = interpolate(frame, [0, 11], [1, 0], {...GEKLEMMT, easing: Easing.inOut(Easing.quad)});
   const spitze = interpolate(frame, [8, 13], [0, 1], {...GEKLEMMT, easing: Easing.out(Easing.back(2))});
   const stups = frame > 13 ? Math.abs(Math.sin(((frame - 13) / 13) * Math.PI)) : 0;
-  const bahn = 'M 846 1467 C 946 1462, 884 1210, 916 1082';
+  // Der duenne Strich laeuft bis in die Spitze, beim dicken wuerde er oben herausschauen
+  const bahn = zart ? 'M 846 1467 C 946 1462, 868 1210, 929 1050' : 'M 846 1467 C 946 1462, 884 1210, 916 1082';
   const linie = (farbe: string, breite: number) => (
     <path d={bahn} fill="none" stroke={farbe} strokeWidth={breite} strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={zug} />
   );
@@ -93,10 +94,10 @@ const Pfeil: React.FC<{frame: number}> = ({frame}) => {
   return (
     <svg width={BREITE} height={HOEHE} style={{position: 'absolute', filter: 'drop-shadow(0 8px 20px rgba(0,0,0,0.5))'}}>
       <g transform={`translate(${stups * 8} ${stups * -26})`}>
-        {linie(FARBEN.weiss, 34)}
-        {spitze > 0 ? kopf(FARBEN.weiss, 34) : null}
-        {linie('var(--akzent)', 20)}
-        {spitze > 0 ? kopf('var(--akzent)', 20) : null}
+        {zart ? null : linie(FARBEN.weiss, 34)}
+        {spitze > 0 && !zart ? kopf(FARBEN.weiss, 34) : null}
+        {linie('var(--akzent)', zart ? 11 : 20)}
+        {spitze > 0 ? kopf('var(--akzent)', zart ? 11 : 20) : null}
       </g>
       {/* Ring dort, wo in der App der Folgen-Knopf sitzt */}
       {frame > 13 ? <circle cx={KNOPF.x} cy={KNOPF.y} r={44 + ((frame - 13) % 26) * 1.5} fill="none" stroke="#fff" strokeWidth={5} opacity={Math.max(0, 0.75 - ((frame - 13) % 26) / 30)} /> : null}

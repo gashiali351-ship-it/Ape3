@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {blinzeln, Figur, gehen, GEHTEMPO, HUEFTE, stand, type Pose} from './figur';
+import {blinzeln, Figur, gehen, GEHTEMPO, haengend, HUEFTE, richtung, steht, TRAGEND, zuFigur, type Pose} from './figur';
+import {TEASER, TEASER_KURZ} from './teaser';
 import {anHand, Bau, type Buehne, klemme, mischePose, mix, weich} from './werkstatt';
 
 /** Laenge jedes Clips. Die Vorlage nutzt davon 3–4 s plus Ueberblendung. */
@@ -22,18 +23,6 @@ const gang = (t: number, von: number, bis: number, traegt: boolean): {pose: Pose
   for (let i = 0; i < n; i++) weg += (kraft(((i + 0.5) / n) * t) * t) / n;
   return {pose: gehen(t, {traegt, kraft: kraft(t)}), weg: weg * GEHTEMPO};
 };
-
-const haengend = (s: 1 | -1) => ({ziel: [s * 0.235, HUEFTE - 0.075, 0.04] as [number, number, number], ellbogen: [s * 0.25, 0, -1] as [number, number, number], flaeche: [-s, 0, 0.15] as [number, number, number], griff: 0.4});
-const TRAGEND = {ziel: [-0.262, HUEFTE - 0.078, 0.03] as [number, number, number], ellbogen: [-0.3, 0, -1] as [number, number, number], finger: [0, -1, 0] as [number, number, number], flaeche: [1, 0, 0] as [number, number, number], griff: 0.95};
-/** Ruhig stehen: Atmen, minimales Pendeln, Blinzeln */
-const steht = (t: number, traegt = false): Pose => ({
-  huefte: [Math.sin(t * 1.1) * 0.006, -0.012 + Math.sin(t * 1.9) * 0.003, 0],
-  rumpf: [0.02 + Math.sin(t * 1.9) * 0.008, 0, 0],
-  kopf: [0, Math.sin(t * 0.8) * 0.04, 0],
-  fuesse: stand(),
-  haende: [traegt ? TRAGEND : haengend(-1), haengend(1)],
-  lid: blinzeln(t),
-});
 
 /** 1 – Firmenwagen faehrt vor und haelt */
 const anfahrt = (akzent: string): Buehne => {
@@ -223,14 +212,6 @@ const klingeln = (akzent: string): Buehne => {
 };
 
 type Dreier = [number, number, number];
-/** Punkt im Raum -> Koordinaten der Figur, die gerade in `p` steht */
-const zuFigur = (p: Pose, [x, y, z]: Dreier, skala = 1): Dreier => {
-  const [dx, dz, c, s] = [x - (p.x ?? 0), z - (p.z ?? 0), Math.cos(p.blick ?? 0), Math.sin(p.blick ?? 0)];
-  return [(dx * c - dz * s) / skala, y / skala, (dx * s + dz * c) / skala];
-};
-/** Dasselbe fuer Richtungen */
-const richtung = (p: Pose, r: Dreier) => zuFigur({...p, x: 0, z: 0}, r);
-
 const GROESSE = 0.95;
 const stelleKundin = (b: Bau, akzent: string) => {
   const f = new Figur(akzent, 'kundin');
@@ -1152,9 +1133,11 @@ export const SZENEN: Record<string, (akzent: string) => Buehne> = {
   anfahrt, eimer: eimerGriff, gehweg, haus, 'kundin-aufgabe': kundinAufgabe, klingeln, 'kundin-licht': kundinLicht, tuer, gruss, flur, kueche,
   'kundin-sorge': kundinSorge, material, schrubben, zuschauen, highfive, fertig,
   'kundin-schreck': kundinSchreck, 'kundin-staunt': kundinStaunt, handschuhe, zeigt,
+  ...TEASER,
 };
 /** Szenen, die kuerzer sind als SZENE_SEKUNDEN: so lang, wie die Vorlage sie braucht */
 export const KURZ: Record<string, number> = {
   eimer: 2, 'kundin-aufgabe': 2.8, 'kundin-licht': 2.2, tuer: 2, gruss: 1.5, flur: 2, kueche: 2, 'kundin-sorge': 3.3, zuschauen: 2, highfive: 2,
   'kundin-schreck': 1, 'kundin-staunt': 1.8, handschuhe: 1.4, zeigt: 4.4,
+  ...TEASER_KURZ,
 };
