@@ -150,7 +150,7 @@ const main = async () => {
     return;
   }
   const ziel = freierName(`teaser_${datum.split('.').reverse().join('-')}${optionen.schnell ? '_vorschau' : ''}`);
-  await rendereFilm({id: 'Teaser', inputProps: daten, ziel, schnell: optionen.schnell, start});
+  await rendereFilm({id: 'Teaser', inputProps: daten, ziel, schnell: optionen.schnell, start, lufs: TEASER.lufs});
 };
 
 main().catch(zeigeFehler);

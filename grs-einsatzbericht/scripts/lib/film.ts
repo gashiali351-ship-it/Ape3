@@ -2,10 +2,11 @@ import {mkdirSync, rmSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {bundle} from '@remotion/bundler';
 import {ensureBrowser, renderMedia, selectComposition} from '@remotion/renderer';
+import {meistere} from './master';
 import {AUSGABE, info, PUBLIC, schritt, TEMP, warnungen, WURZEL} from './werkzeug';
 
-/** Rendert eine Komposition nach `ziel` und meldet Groesse, Dauer und Hinweise. */
-export const rendereFilm = async ({id, inputProps, ziel, schnell, start}: {id: string; inputProps: Record<string, unknown>; ziel: string; schnell: boolean; start: number}) => {
+/** Rendert eine Komposition nach `ziel` und meldet Groesse, Dauer und Hinweise. Mit `lufs` wird der Ton am Ende auf diese Lautheit gebracht. */
+export const rendereFilm = async ({id, inputProps, ziel, schnell, start, lufs}: {id: string; inputProps: Record<string, unknown>; ziel: string; schnell: boolean; start: number; lufs?: number}) => {
   schritt('Video rendern');
   // Eigener Chrome moeglich (z. B. auf Servern), sonst laedt Remotion einmalig den passenden.
   const browserExecutable = process.env.CHROME_PFAD ?? null;
@@ -39,6 +40,7 @@ export const rendereFilm = async ({id, inputProps, ziel, schnell, start}: {id: s
     },
   });
   rmSync(serveUrl, {recursive: true, force: true});
+  if (lufs !== undefined) await meistere(ziel, lufs);
   rmSync(TEMP, {recursive: true, force: true});
 
   const mb = statSync(ziel).size / 1024 / 1024;

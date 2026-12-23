@@ -104,6 +104,8 @@ export const TEASER = {
   /** nach dem Schnitt auf Schwarz: halbe Sekunde Stille, dann tippt das Datum */
   tippenAb: s(0.5),
   tippTakt: 4,
+  /** Endlautstaerke, wie beim Einsatzbericht */
+  lufs: -15,
   whisper: 'München schläft. Seit Jahren sorgen wir dafür, dass hier alles glänzt. Leise. Zuverlässig. Jeden Tag. Gleiches Team, neuer Name.',
 };
 
