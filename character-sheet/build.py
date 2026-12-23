@@ -562,7 +562,8 @@ ANK = (-39, 690)
 SHO = (-92, 157)
 
 
-def figure_front(expr="neutral", back=False, powered=False, spread=0, arm_up=8, arm_fore=-4):
+def figure_front(expr="neutral", back=False, powered=False, spread=0, arm_up=8, arm_fore=-4,
+                 arm_l=None, arm_r=None, mid=""):
     """Front / back figure. Feet on y=760 when spread=0."""
     o = ""
 
@@ -581,8 +582,13 @@ def figure_front(expr="neutral", back=False, powered=False, spread=0, arm_up=8, 
     o += torso_back() if back else torso_front()
     o += belt(back)
     # arms
-    o += g(arm(sh=1, upper=arm_up, fore=arm_fore, thumb=not back), f"translate({SHO[0]},{SHO[1]})")
-    o += g(arm(sh=-1, upper=arm_up, fore=arm_fore, thumb=not back),
+    # arm_l / arm_r: optional (upper, fore, thumb) for the viewer-left / viewer-right arm.
+    # mid: extra artwork (e.g. a prop) drawn behind the arms, in front of the body.
+    lu, lf, lt = arm_l or (arm_up, arm_fore, not back)
+    ru, rf, rt = arm_r or (arm_up, arm_fore, not back)
+    o += mid
+    o += g(arm(sh=1, upper=lu, fore=lf, thumb=lt), f"translate({SHO[0]},{SHO[1]})")
+    o += g(arm(sh=-1, upper=ru, fore=rf, thumb=rt),
            f"translate({-SHO[0]},{SHO[1]}) scale(-1,1)")
     hd = head_back() if back else head_front(expr, powered)
     o += g(hd, f"translate(0,110) scale({HEAD_S}) translate(0,-110)")
@@ -821,14 +827,8 @@ def focus_lines(cx, cy, r0, r1, n, seed, color="#C7CCD8", wmax=9):
     return o
 
 
-def build(font_b64=None):
-    o = []
-    o.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">')
-    font_css = ""
-    if font_b64:
-        font_css = ("@font-face{font-family:'Bangers';src:url(data:font/woff2;base64," + font_b64 +
-                    ") format('woff2');}")
-    o.append(f"""<defs><style>{font_css}</style>
+def svg_defs(font_css=""):
+    return f"""<defs><style>{font_css}</style>
 <filter id="ink" x="-15%" y="-10%" width="130%" height="120%" color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/>
   <feFlood flood-color="{INK}"/><feComposite in2="d" operator="in" result="sil"/>
@@ -861,7 +861,17 @@ def build(font_b64=None):
   <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="1" stop-color="#E4F7FF" stop-opacity="0.75"/></linearGradient>
 <radialGradient id="gGround"><stop offset="0" stop-color="{STAR}" stop-opacity="0.75"/>
   <stop offset="1" stop-color="{STAR}" stop-opacity="0"/></radialGradient>
-</defs>""")
+</defs>"""
+
+
+def build(font_b64=None):
+    o = []
+    o.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">')
+    font_css = ""
+    if font_b64:
+        font_css = ("@font-face{font-family:'Bangers';src:url(data:font/woff2;base64," + font_b64 +
+                    ") format('woff2');}")
+    o.append(svg_defs(font_css))
     o.append(f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>')
 
     # ---- header -----------------------------------------------------------

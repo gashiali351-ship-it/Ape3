@@ -14,3 +14,13 @@ Rebuild:
     node render.js          # renders character-reference-sheet.png (needs Playwright)
 
 Lettering uses Bangers (SIL Open Font License, see `fonts/OFL.txt`).
+
+## Scenes
+
+`scenes/` holds finished scenes built from the same character parts.
+
+    python3 scenes/kitchen_munich.py /tmp/scene.html
+    node scenes/render_scene.js /tmp/scene.html scenes/kitchen-munich-night.png 1
+
+`kitchen-munich-night.png` — 9:16, low camera, mop vs. filthy kitchen, Munich winter
+night in the window. Poses are set through `figure_front(arm_l=..., arm_r=..., mid=...)`.
