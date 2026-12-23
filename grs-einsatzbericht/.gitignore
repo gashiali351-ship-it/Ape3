@@ -1,0 +1,9 @@
+node_modules/
+build/
+out/*
+!out/.gitkeep
+.whisper/
+.DS_Store
+# Aufnahmen aus Kundenwohnungen gehoeren nie ins (oeffentliche) Repository
+input/fotos/*
+!input/fotos/.gitkeep

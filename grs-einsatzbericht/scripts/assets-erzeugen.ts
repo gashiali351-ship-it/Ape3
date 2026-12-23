@@ -1,0 +1,112 @@
+/**
+ * Erzeugt die drei Soundeffekte und das Filmkorn in /assets – selbst synthetisiert, also lizenzfrei.
+ * Nur noetig, wenn du daran drehen willst: npx tsx scripts/assets-erzeugen.ts
+ */
+import {mkdirSync} from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import {RATE, schreibeWav} from './lib/ton';
+import {WURZEL} from './lib/werkzeug';
+
+const ASSETS = path.join(WURZEL, 'assets');
+let keim = 1234567;
+const zufall = () => {
+  keim = (keim * 1103515245 + 12345) & 0x7fffffff;
+  return keim / 0x7fffffff;
+};
+const rausch = () => zufall() * 2 - 1;
+const TAU = Math.PI * 2;
+
+const baue = (sekunden: number, f: (t: number, kanal: 0 | 1) => number, spitze: number) => {
+  const n = Math.round(sekunden * RATE);
+  const kanaele = ([0, 1] as const).map((k) => Float32Array.from({length: n}, (_, i) => f(i / RATE, k)));
+  let max = 0;
+  for (const k of kanaele) for (const x of k) max = Math.max(max, Math.abs(x));
+  for (const k of kanaele) for (let i = 0; i < n; i++) k[i] *= (spitze / max) * Math.min(1, (n - i) / (0.02 * RATE));
+  return kanaele as [Float32Array, Float32Array];
+};
+
+/** einpoliger Tiefpass je Kanal */
+const tiefpass = (hz: number) => {
+  const y = [0, 0];
+  const a = 1 - Math.exp((-TAU * hz) / RATE);
+  return (x: number, k: number) => (y[k] += a * (x - y[k]));
+};
+
+mkdirSync(path.join(ASSETS, 'sfx'), {recursive: true});
+mkdirSync(path.join(ASSETS, 'korn'), {recursive: true});
+
+// Klick: Kamera-Ausloeser (zwei kurze Anschlaege) mit leichtem Luftzug davor
+{
+  const hell = tiefpass(6500);
+  const dumpf = tiefpass(1500);
+  const schlag = (t: number, t0: number, k: 0 | 1) => {
+    const d = t - t0;
+    if (d < 0) return 0;
+    return hell(rausch(), k) * Math.exp(-d * 260) * 1.6 + Math.sin(TAU * 1900 * d) * Math.exp(-d * 190) * 0.5 + Math.sin(TAU * 170 * d) * Math.exp(-d * 60) * 0.55;
+  };
+  const wav = baue(
+    0.42,
+    (t, k) => {
+      const luft = dumpf(rausch(), k) * Math.exp(-(((t - 0.09) / 0.05) ** 2)) * 0.8;
+      return luft + schlag(t, 0.13, k) + schlag(t, 0.185, k) * 0.6;
+    },
+    0.8,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/klick.wav'), wav);
+}
+
+// Shine: aufsteigendes Glitzern
+{
+  const toene = [1318.5, 1568, 1975.5, 2637, 3136, 3951, 5274];
+  const luft = tiefpass(9000);
+  const wav = baue(
+    1.9,
+    (t, k) => {
+      let x = 0;
+      toene.forEach((hz, i) => {
+        const d = t - i * 0.075;
+        if (d < 0) return;
+        const seite = k === 0 ? 1 - i / 9 : 0.3 + i / 9;
+        x += seite * Math.exp(-d * 3.6) * Math.min(1, d * 400) * (Math.sin(TAU * hz * d) + 0.35 * Math.sin(TAU * hz * 2.756 * d) * Math.exp(-d * 7));
+      });
+      const r = rausch();
+      const zisch = (r - luft(r, k)) * Math.exp(-(((t - 0.42) / 0.26) ** 2)) * 0.9;
+      return x + zisch;
+    },
+    0.6,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/shine.wav'), wav);
+}
+
+// Hit: tiefer Schlag mit Nachhall fuer das Outro
+{
+  const anschlag = tiefpass(2400);
+  const raum = tiefpass(700);
+  let phase = [0, 0];
+  const wav = baue(
+    2.8,
+    (t, k) => {
+      phase[k] += (TAU * (40 + 75 * Math.exp(-t * 16))) / RATE;
+      const boom = Math.tanh(Math.sin(phase[k]) * 1.8) * Math.exp(-t * 2.1);
+      const knall = anschlag(rausch(), k) * Math.exp(-t * 34) * 1.5;
+      const hall = raum(rausch(), k) * Math.exp(-t * 2.4) * 0.55;
+      const glanz = (Math.sin(TAU * 659.3 * t) + Math.sin(TAU * 988 * t) * 0.7 + Math.sin(TAU * 1318.5 * t) * 0.5) * Math.exp(-t * 2) * 0.07;
+      return boom + knall + hall + glanz;
+    },
+    0.85,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/hit.wav'), wav);
+}
+
+// Filmkorn: neutralgrau, per "overlay" ueber das Bild gelegt
+const G = 480;
+for (let i = 0; i < 8; i++) {
+  const korn = Buffer.alloc(G * G);
+  for (let p = 0; p < korn.length; p++) {
+    const gauss = Math.sqrt(-2 * Math.log(zufall() + 1e-9)) * Math.cos(TAU * zufall());
+    korn[p] = Math.max(0, Math.min(255, 128 + gauss * 62));
+  }
+  await sharp(korn, {raw: {width: G, height: G, channels: 1}}).blur(0.6).png().toFile(path.join(ASSETS, `korn/${i}.png`));
+}
+console.log('assets/ neu erzeugt');
