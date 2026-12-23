@@ -4,7 +4,7 @@ import {AUDIO, FPS} from '../../src/config';
 import {Bedienfehler, ffmpeg, TEMP} from './werkzeug';
 
 export const RATE = 48000;
-type Stereo = [Float32Array, Float32Array];
+export type Stereo = [Float32Array, Float32Array];
 
 const db = (wert: number) => Math.pow(10, wert / 20);
 
@@ -82,8 +82,7 @@ const limit = (x: number) => {
 export type Stimme = {spur: Stereo; aktiv: boolean[]; ende: number; dauer: number};
 
 /** Stimme auf einheitliche Lautheit bringen und Sprechpausen erkennen. */
-export const bereiteStimme = async (datei: string): Promise<Stimme> => {
-  const [l, r] = await dekodiere(datei);
+export const bereiteStimme = ([l, r]: Stereo): Stimme => {
   if (l.length < RATE) throw new Bedienfehler('voiceover.mp3 ist kürzer als 1 Sekunde.');
   const p = pegel([l, r]);
   const {rms, schwelle} = lautheit(p);

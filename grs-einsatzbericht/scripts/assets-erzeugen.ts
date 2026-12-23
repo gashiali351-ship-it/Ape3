@@ -173,4 +173,67 @@ for (let i = 0; i < 8; i++) {
   );
   schreibeWav(path.join(ASSETS, 'sfx/plopp.wav'), wav);
 }
+
+// Klingel: Ding-Dong, der zweite Ton 0,42 s nach dem ersten
+{
+  const ton = (d: number, hz: number) =>
+    d < 0 ? 0 : Math.min(1, d * 900) * (Math.sin(TAU * hz * d) * Math.exp(-d * 3.4) + 0.4 * Math.sin(TAU * hz * 2.76 * d) * Math.exp(-d * 8) + 0.16 * Math.sin(TAU * hz * 5.4 * d) * Math.exp(-d * 18));
+  const wav = baue(1.7, (t, k) => ton(t - k * 0.0006, 698.5) + ton(t - 0.42 - k * 0.0006, 554.4), 0.6);
+  schreibeWav(path.join(ASSETS, 'sfx/klingel.wav'), wav);
+}
+
+// Schritte: Ferse, dann Ballen. Zwei Varianten, damit es nicht nach Maschine klingt
+for (const nr of [1, 2]) {
+  const sohle = tiefpass(nr === 1 ? 1500 : 1900);
+  const wav = baue(
+    0.24,
+    (t, k) => {
+      const tritt = (d: number, kraft: number) =>
+        d < 0 ? 0 : kraft * (Math.sin(TAU * (nr === 1 ? 88 : 98) * d) * Math.exp(-d * 42) + sohle(rausch(), k) * Math.exp(-d * 75) * 2.4);
+      return tritt(t, 1) + tritt(t - 0.075, 0.45);
+    },
+    0.7,
+  );
+  schreibeWav(path.join(ASSETS, `sfx/schritt${nr}.wav`), wav);
+}
+
+// Schalter: Lichtschalter, trocken und kurz
+{
+  const hell = tiefpass(5200);
+  const knack = (d: number, k: number) => (d < 0 ? 0 : hell(rausch(), k) * Math.exp(-d * 420) * 1.5 + Math.sin(TAU * 1250 * d) * Math.exp(-d * 240) * 0.7 + Math.sin(TAU * 240 * d) * Math.exp(-d * 95) * 0.6);
+  schreibeWav(path.join(ASSETS, 'sfx/schalter.wav'), baue(0.16, (t, k) => knack(t, k) + 0.5 * knack(t - 0.032, k), 0.7));
+}
+
+// Klatsch: Haende treffen aufeinander
+{
+  const haut = tiefpass(3600);
+  const raum = tiefpass(1500);
+  const wav = baue(0.42, (t, k) => haut(rausch(), k) * (Math.exp(-t * 85) + 0.55 * Math.exp(-(((t - 0.011) / 0.004) ** 2))) * 2 + raum(rausch(), k) * Math.exp(-t * 15) * 0.32 + Math.sin(TAU * 185 * t) * Math.exp(-t * 60) * 0.4, 0.85);
+  schreibeWav(path.join(ASSETS, 'sfx/klatsch.wav'), wav);
+}
+
+// Schrubb: rauer Schwamm auf Stahl, hin und her
+{
+  const oben = tiefpass(5200);
+  const unten = tiefpass(900);
+  const wav = baue(
+    2,
+    (t, k) => {
+      const zug = Math.abs(Math.sin(Math.PI * t * 2.9)) ** 0.7;
+      const x = oben(rausch(), k);
+      return (x - unten(x, k)) * zug * Math.min(1, t * 20);
+    },
+    0.5,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/schrubb.wav'), wav);
+}
+
+// Henkel: Metallbuegel am Eimer
+{
+  const wav = baue(0.5, (t, k) => {
+    const klirr = (d: number, f: number) => (d < 0 ? 0 : (Math.sin(TAU * 1720 * f * d) * 0.6 + Math.sin(TAU * 2630 * f * d) * 0.5 + Math.sin(TAU * 4110 * f * d) * 0.35) * Math.exp(-d * 26) * Math.min(1, d * 2000));
+    return klirr(t - k * 0.0004, 1) + 0.55 * klirr(t - 0.085, 1.09) + 0.3 * klirr(t - 0.15, 0.96) + Math.sin(TAU * 150 * t) * Math.exp(-t * 45) * 0.8;
+  }, 0.5);
+  schreibeWav(path.join(ASSETS, 'sfx/henkel.wav'), wav);
+}
 console.log('assets/ neu erzeugt');

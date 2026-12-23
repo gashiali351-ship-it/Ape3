@@ -36,14 +36,15 @@ export const Zahl: React.FC<{text: string}> = ({text}) => {
         style={{
           position: 'absolute',
           left: '50%',
-          top: 790,
+          // unterhalb der Gesichter, oberhalb der Untertitel
+          top: 1010,
           minWidth: 560,
           padding: gross ? '38px 70px 50px' : '64px 60px',
           boxSizing: 'border-box',
           textAlign: 'center',
           borderRadius: 26,
           opacity: Math.min(1, frame / 3) * (1 - raus),
-          transform: `translate(-50%, -50%) scale(${pop * (1 + raus * 0.12)}) rotateX(7deg) rotateY(${interpolate(frame, [0, rausAb], [-13, -5])}deg)`,
+          transform: `translate(-50%, -50%) scale(${0.8 * pop * (1 + raus * 0.12)}) rotateX(7deg) rotateY(${interpolate(frame, [0, rausAb], [-13, -5])}deg)`,
           background: 'linear-gradient(165deg, #16304f 0%, #0a1830 48%, #050d1b 100%)',
           border: '2px solid rgba(var(--akzent-rgb),0.6)',
           boxShadow: [

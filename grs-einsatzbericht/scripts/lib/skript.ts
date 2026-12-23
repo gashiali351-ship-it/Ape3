@@ -16,6 +16,10 @@ export type SkriptSzene = {
   dauer?: number;
   /** nur Clips: erst ab dieser Sekunde benutzen */
   ab?: number;
+  /** So viele Sekunden schweigt die Stimme vor dem Stichwort */
+  pause?: number;
+  /** nur Fotos: naeher ran, [Prozent von links, Prozent von oben, Zoom] */
+  nah?: [number, number, number];
   /** Uebergang in diese Szene hinein; ohne Angabe entscheidet die Vorlage */
   uebergang?: 'blende' | 'schnitt' | 'kachel';
 };
@@ -24,7 +28,7 @@ const BILD = /\.(jpe?g|png|webp|avif|heic|heif)$/i;
 const CLIP = /\.(mp4|mov|webm|m4v|mkv)$/i;
 export const istClip = (datei: string) => CLIP.test(datei);
 
-const ERLAUBT = ['typ', 'datei', 'ort', 'phase', 'paar', 'zahl', 'bei', 'dauer', 'ab', 'uebergang'];
+const ERLAUBT = ['typ', 'datei', 'ort', 'phase', 'paar', 'zahl', 'bei', 'dauer', 'ab', 'pause', 'nah', 'uebergang'];
 
 const suche = (typ: 'ki' | 'foto', name: string, nr: number, feld: string) => {
   const ordner = typ === 'ki' ? 'ki' : 'fotos';
@@ -37,7 +41,14 @@ const suche = (typ: 'ki' | 'foto', name: string, nr: number, feld: string) => {
   );
 };
 
-export const ladeSkript = (): {szenen: SkriptSzene[]; datum: string | null} => {
+export type Skript = {
+  szenen: SkriptSzene[];
+  datum: string | null;
+  /** Saetze der Aufnahme, die im Video fehlen sollen */
+  weglassen: string[];
+};
+
+export const ladeSkript = (): Skript => {
   const datei = path.join(EINGABE, 'script.json');
   if (!existsSync(datei)) throw new Bedienfehler('input/script.json fehlt.');
 
@@ -52,8 +63,15 @@ export const ladeSkript = (): {szenen: SkriptSzene[]; datum: string | null} => {
     throw new Bedienfehler(`input/script.json ist kein gültiges JSON: ${(e as Error).message}${typografisch}`);
   }
 
-  const liste = Array.isArray(roh) ? roh : (roh as {szenen?: unknown})?.szenen;
-  const datum = Array.isArray(roh) ? null : ((roh as {datum?: string}).datum ?? null);
+  const kopf = (Array.isArray(roh) ? {szenen: roh} : (roh ?? {})) as Record<string, unknown>;
+  const fremd = Object.keys(kopf).find((k) => !['szenen', 'datum', 'weglassen'].includes(k));
+  if (fremd) throw new Bedienfehler(`input/script.json: unbekanntes Feld "${fremd}". Erlaubt: szenen, datum, weglassen.`);
+  const liste = kopf.szenen;
+  const datum = (kopf.datum as string | undefined) ?? null;
+  const weglassen = kopf.weglassen ?? [];
+  if (!Array.isArray(weglassen) || !weglassen.every((x) => typeof x === 'string' && x.trim())) {
+    throw new Bedienfehler('input/script.json: "weglassen" ist eine Liste von Sätzen, z. B. ["Nicht mehr, nicht weniger."].');
+  }
   if (!Array.isArray(liste) || liste.length === 0) {
     throw new Bedienfehler('input/script.json enthält keine Szenen (erwartet wird eine Liste [ {...}, {...} ]).');
   }
@@ -96,6 +114,13 @@ export const ladeSkript = (): {szenen: SkriptSzene[]; datum: string | null} => {
       throw new Bedienfehler(`Szene ${nr}: "uebergang" muss "blende" oder "schnitt" sein (bei Fotos auch "kachel").`);
     }
 
+    if (s.pause !== undefined && !(typeof s.pause === 'number' && s.pause > 0 && s.pause <= 5 && typeof s.bei === 'string')) {
+      throw new Bedienfehler(`Szene ${nr}: "pause" ist eine Zahl in Sekunden (bis 5) und braucht ein Stichwort in "bei".`);
+    }
+    if (s.nah !== undefined && !(typ === 'foto' && Array.isArray(s.nah) && s.nah.length === 3 && s.nah.every((n) => typeof n === 'number') && s.nah[0] >= 0 && s.nah[0] <= 100 && s.nah[1] >= 0 && s.nah[1] <= 100 && s.nah[2] >= 1 && s.nah[2] <= 3)) {
+      throw new Bedienfehler(`Szene ${nr}: "nah" geht nur bei Fotos und braucht drei Zahlen: Prozent von links, Prozent von oben, Zoom 1–3. Beispiel: [40, 60, 1.5].`);
+    }
+
     if (typeof s.ort === 'string' && s.ort.trim()) ort = s.ort.trim().toLocaleUpperCase('de-DE');
     return {
       nr,
@@ -108,6 +133,8 @@ export const ladeSkript = (): {szenen: SkriptSzene[]; datum: string | null} => {
       bei: typeof s.bei === 'string' ? s.bei : undefined,
       dauer: s.dauer as number | undefined,
       ab: s.ab as number | undefined,
+      pause: s.pause as number | undefined,
+      nah: s.nah as SkriptSzene['nah'],
       uebergang: s.uebergang as SkriptSzene['uebergang'],
     };
   });
@@ -115,5 +142,5 @@ export const ladeSkript = (): {szenen: SkriptSzene[]; datum: string | null} => {
   const erster = szenen.find((s) => s.ort)?.ort;
   if (!erster) throw new Bedienfehler('Mindestens eine Szene (am besten die erste) braucht einen "ort", z. B. "SCHWABING".');
   for (const s of szenen) s.ort ||= erster;
-  return {szenen, datum};
+  return {szenen, datum, weglassen};
 };

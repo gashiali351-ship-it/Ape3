@@ -3,9 +3,9 @@ import type {Wort} from './whisper';
 /** Sprechpause in Sekunden */
 export type Pause = {von: number; bis: number};
 
-/** Findet Sprechpausen in 16-Bit-Mono-Samples: leiser als -40 dB, mindestens 0,12 s */
-export const findePausen = (samples: Int16Array, rate: number): Pause[] => {
-  const GRENZE = 32768 * 10 ** (-40 / 20);
+/** Findet Sprechpausen in Mono-Samples: leiser als -40 dB unter `voll`, mindestens 0,12 s */
+export const findePausen = (samples: Int16Array | Float32Array, rate: number, voll = 32768): Pause[] => {
+  const GRENZE = voll * 10 ** (-40 / 20);
   const pausen: Pause[] = [];
   let beginn = 0;
   for (let i = 0; i <= samples.length; i++) {

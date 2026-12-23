@@ -49,9 +49,10 @@ export const FotoSzene: React.FC<{szene: Szene; index: number}> = ({szene, index
   const a = ausschnitt(frame, szene.schnitte, ende);
   // Clips bringen ihre eigene Kamerabewegung mit
   const schub = szene.medium.art === 'bild' ? interpolate(frame, [a.von, a.bis], [1, 1.08], GEKLEMMT) : 1;
+  const [x, y, zoom0] = szene.nah ?? [a.x, a.y, a.zoom];
   const bildStil: React.CSSProperties = {
-    transform: `scale(${a.zoom * schub})`,
-    transformOrigin: `${a.x}% ${a.y}%`,
+    transform: `scale(${zoom0 * schub})`,
+    transformOrigin: `${x}% ${y}%`,
   };
 
   const foto = (medium: Medium, look: Look) => (

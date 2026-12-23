@@ -314,6 +314,7 @@ export const mischePose = (a: Pose, b: Pose, p: number): Pose => {
     lid: Math.max(a.lid ?? 0, b.lid ?? 0),
     brauen: mix(a.brauen ?? 0, b.brauen ?? 0, p),
     mund: mix(a.mund ?? 0, b.mund ?? 0, p),
+    froh: mix(a.froh ?? 0, b.froh ?? 0, p),
     augen: mix(a.augen ?? 1, b.augen ?? 1, p),
   };
 };

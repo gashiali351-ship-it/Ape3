@@ -44,12 +44,26 @@ Eine Liste von Szenen in der Reihenfolge, in der sie im Video kommen:
 | `zahl` | große Anzeigetafel, z. B. `"3 ZIMMER"`. Hier wird hart geschnitten. |
 | `bei` | **Stichwort:** Die Szene startet, wenn diese Wörter gesprochen werden. |
 | `ab` | nur Clips: erst ab dieser Sekunde benutzen, z. B. `4.5` |
+| `pause` | nur mit `bei`: So viele Sekunden schweigt die Stimme vor dem Stichwort, z. B. `2.2`. Gut für Spannung oder einen Weg ohne Text. |
+| `nah` | nur Fotos: näher ran, `[Prozent von links, Prozent von oben, Zoom]`, z. B. `[58, 80, 1.35]`. Über 1,5 wird 720p-Material weich. |
 | `uebergang` | `blende`, `schnitt` oder (nur Fotos) `kachel`. Ohne Angabe: 3D-Szenen blenden weich über, Zahlen schneiden hart, Fotos fliegen als Kachel rein. |
 | `dauer` | feste Länge in Sekunden (selten nötig) |
 
 Ohne `bei` werden die Szenen gleichmäßig verteilt. Setz es bei den wichtigen Szenen, dann passen Bild und Ton zusammen.
 
-**Wie viele Szenen?** Faustregel: Sekunden der Aufnahme ÷ 3,5. Zu wenig oder zu viel meldet das Programm.
+**Wie viele Szenen?** Faustregel: Sekunden der Aufnahme ÷ 2. Zu wenig oder zu viel meldet das Programm.
+
+**Sätze weglassen, ohne neu aufzunehmen:** Dann steht die Liste in einem Block mit `szenen`:
+
+```json
+{
+  "weglassen": ["Nicht mehr, nicht weniger."],
+  "szenen": [ { "typ": "ki", "datei": "anfahrt.mp4", "ort": "MÜNCHEN" } ]
+}
+```
+
+Der Satz muss genauso dastehen, wie er gesprochen wird. Satzzeichen sind egal.
+Sprechpausen über 0,2 s kürzt das Programm von selbst (`pauseMax` in `src/config.ts`). `voiceover.mp3` bleibt dabei unverändert.
 
 **Fotos:** Hochformat. Vorher und Nachher vom selben Standpunkt, sonst wirkt der Wischer nicht. Handyvideos in 4K aufnehmen, 720p wird im Vollbild weich.
 
@@ -74,21 +88,30 @@ Alle Texte stehen in `input/trailer.json`:
 
 ## 3D-Szenen
 
-Zwölf fertige Szenen, die ersten acht je 5 Sekunden:
+21 fertige Szenen, je 1 bis 5 Sekunden. Passende Geräusche (Klingel, Schritte, Lichtschalter …) kommen automatisch dazu, einstellbar in `src/config.ts` unter `GERAEUSCHE`:
 
 | Datei | Was passiert |
 |---|---|
 | `anfahrt.mp4` | GRS-Wagen fährt vor und bremst |
+| `eimer.mp4` | Figur nimmt den Eimer neben dem Wagen |
 | `gehweg.mp4` | Figur geht mit Eimer die Straße entlang |
 | `haus.mp4` | Totale auf das Haus, gut für Zahlen |
+| `kundin-aufgabe.mp4` | Kundin schrubbt selbst und gibt auf, gut für Zahlen |
 | `klingeln.mp4` | Arm hebt sich, Finger klingelt, Licht geht an |
-| `tuer.mp4` | Tür geht auf, Figur winkt und tritt ein |
+| `kundin-licht.mp4` | Dunkler Flur, Kundin macht Licht und freut sich |
+| `tuer.mp4` | Kundin öffnet, Figur steht draußen und winkt |
+| `gruss.mp4` | Handschlag im Flur |
+| `flur.mp4` | Kundin geht vor und zeigt den Weg, Figur mit Eimer hinterher |
+| `kueche.mp4` | Beide kommen in die Küche, Kundin zeigt auf die Spüle |
+| `kundin-sorge.mp4` | Kundin will alles rausreißen, Figur winkt mit dem Finger ab |
 | `material.mp4` | Eimer auf die Platte, Griff zum Schwamm, gut für Zahlen |
 | `schrubben.mp4` | Arm kreist im Becken |
+| `zuschauen.mp4` | Figur schrubbt, Kundin schaut mit der Tasse über die Schulter |
+| `highfive.mp4` | Kundin und Figur klatschen ab |
 | `fertig.mp4` | Daumen hoch, Spüle glänzt |
 | `kundin-schreck.mp4` | Trailer: Kundin schlägt die Hände vors Gesicht |
-| `kundin-staunt.mp4` | Trailer: Kundin fällt die Kinnlade runter |
-| `handschuhe.mp4` | Trailer: Figur zieht den Handschuh fest, Blick in die Kamera |
+| `kundin-staunt.mp4` | Kundin fällt die Kinnlade runter, Hände an die Wangen (auch im Trailer) |
+| `handschuhe.mp4` | Figur zieht den Handschuh fest, Blick in die Kamera (auch im Trailer) |
 | `zeigt.mp4` | Aufruf: Figur zeigt mit dem Finger in die Kamera |
 
 `npm run szenen` rendert sie neu, `npm run szenen -- klingeln` nur eine. Nötig ist das nur, wenn du das Logo oder etwas in `src/szenen3d/` änderst.

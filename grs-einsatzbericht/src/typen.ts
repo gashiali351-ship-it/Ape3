@@ -16,6 +16,10 @@ export type Szene = {
   paar?: Medium;
   ort: string;
   zahl?: string;
+  /** nur Fotos: Ausschnitt [Prozent von links, Prozent von oben, Zoom] */
+  nah?: [number, number, number];
+  /** Geraeusche, Frames ab Szenenbeginn */
+  toene: {datei: string; ab: number; laut: number; bis?: number}[];
   /** Startframe im Video */
   von: number;
   dauer: number;

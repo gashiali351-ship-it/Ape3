@@ -141,6 +141,9 @@ const Story: React.FC<{video: VideoDaten}> = ({video}) => {
       {szenen.map((szene, i) => (
         <Sequence key={i} from={szene.von} layout="none" name="Sounds">
           {szene.kachel ? <Ton datei="klick" ab={2} laut={AUDIO.klick} /> : null}
+          {szene.toene.map((t) => (
+            <Ton key={`${t.datei}${t.ab}`} {...t} />
+          ))}
           {szene.wischer ? <Ton datei="shine" ab={szene.wischer.start} laut={AUDIO.shine} /> : null}
         </Sequence>
       ))}

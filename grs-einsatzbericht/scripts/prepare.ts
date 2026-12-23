@@ -2,12 +2,13 @@ import {copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync} from 'node:f
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {interpolate} from 'remotion';
-import {AUDIO, AUFRUF_FRAMES, FPS, HINWEIS, MARKE, MONTAGE_FRAMES, TRAILER, TRAILER_FRAMES, ZEIT} from '../src/config';
+import {AUDIO, AUFRUF_FRAMES, FPS, GERAEUSCHE, HINWEIS, MARKE, MONTAGE_FRAMES, TRAILER, TRAILER_FRAMES, ZEIT} from '../src/config';
 import type {Medium, Szene, VideoDaten} from '../src/typen';
 import {bereiteLogo, bereiteMedium, leseAkzent} from './lib/medien';
 import {findeOrt} from './lib/orte';
+import {schneideStimme} from './lib/schnitt';
 import {ladeSkript} from './lib/skript';
-import {bereiteMusik, bereiteStimme, schreibeWav} from './lib/ton';
+import {bereiteMusik, bereiteStimme, dekodiere, schreibeWav} from './lib/ton';
 import {ladeTrailer} from './lib/trailer';
 import {baueUntertitel} from './lib/untertitel';
 import {Bedienfehler, BUILD, EINGABE, finde, info, PUBLIC, schritt, warne, WURZEL} from './lib/werkzeug';
@@ -40,10 +41,16 @@ const trailerPegel = (frame: number) =>
 const aufrufPegel = (frame: number) =>
   interpolate(frame, [0, 10, AUFRUF_FRAMES, AUFRUF_FRAMES + 20], [0, AUDIO.musikAufrufDb, AUDIO.musikAufrufDb, 0], GEKLEMMT);
 
+/** Geraeusche zum Clip: Zeiten im Clip -> Frames in der Szene */
+const geraeusche = (datei: string, ab: number, dauer: number): Szene['toene'] =>
+  (GERAEUSCHE[path.parse(datei).name] ?? [])
+    .map(({datei, bei, laut, bis}) => ({datei, laut, ab: Math.round((bei - ab) * FPS), bis: bis === undefined ? undefined : Math.round((bis - ab) * FPS)}))
+    .filter((t) => t.ab >= 0 && t.ab < dauer);
+
 /** Liest /input, bereitet alles auf und schreibt build/video.json. */
 export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<VideoDaten> => {
   schritt('Eingaben prüfen');
-  const {szenen: skript, datum} = ladeSkript();
+  const {szenen: skript, datum, weglassen} = ladeSkript();
   const extra = ladeTrailer(skript);
   const pflicht = (name: string) => {
     const pfad = finde(EINGABE, name);
@@ -82,12 +89,13 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   info(`${cache.size} Medien bereit`);
 
   schritt('Stimme und Untertitel');
-  const stimme = await bereiteStimme(voiceover);
+  const alsWort = (ort: string) => ort.toLocaleLowerCase('de-DE').replace(/(^|[\s-])\p{L}/gu, (b) => b.toLocaleUpperCase('de-DE'));
+  const gehoert = await transkribiere(voiceover, skript.map((s) => alsWort(s.ort)));
+  const {spur, woerter} = schneideStimme(await dekodiere(voiceover), gehoert, skript, weglassen);
+  const stimme = bereiteStimme(spur);
   if (stimme.dauer < 30 || stimme.dauer > 80) {
     warne(`Sprachaufnahme ist ${stimme.dauer.toFixed(0)} s lang – gedacht sind 30–80 s.`);
   }
-  const alsWort = (ort: string) => ort.toLocaleLowerCase('de-DE').replace(/(^|[\s-])\p{L}/gu, (b) => b.toLocaleUpperCase('de-DE'));
-  const woerter = await transkribiere(voiceover, skript.map((s) => alsWort(s.ort)));
 
   schritt('Zeitplan');
   const storyEnde = Math.max(
@@ -100,6 +108,7 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   const plan = planeSzenen(skript, woerter, storyEnde);
   const hinweisEnde = Math.round(gesamtFrames / 2) - HINWEIS.vorHaelfte - storyAb;
 
+  const enthuellt = skript.findIndex((s) => s.phase === 'vorher');
   const szenen: Szene[] = [];
   for (const [i, s] of skript.entries()) {
     szenen.push({
@@ -109,6 +118,8 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
       paar: s.paar ? await medium(s.paar) : undefined,
       ort: s.ort,
       zahl: s.zahl,
+      nah: s.nah,
+      toene: s.typ === 'ki' ? geraeusche(s.datei, s.ab ?? 0, plan[i].dauer) : i === enthuellt ? [{datei: 'hit', ab: 0, laut: AUDIO.enthuellung}] : [],
       ...plan[i],
     });
   }
@@ -116,7 +127,11 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   schritt('Musik mischen');
   schreibeWav(path.join(PUBLIC, 'stimme.wav'), stimme.spur);
   if (musikDatei) {
-    const pegel = (f: number) => (trailer ? trailerPegel(f) : 0) + (aufruf ? aufrufPegel(f - storyAb - storyEnde) : 0);
+    // Schweigt die Stimme vor einer Szene, traegt die Musik und faellt genau zum Stichwort wieder ab
+    const pausen = skript.flatMap((s, i) => (s.pause ? [[plan[i].von - s.pause * FPS, plan[i].von]] : []));
+    const pausenPegel = (f: number) =>
+      pausen.reduce((db, [von, bis]) => db + interpolate(f, [von, von + 14, bis - 5, bis + 2], [0, AUDIO.musikPauseDb, AUDIO.musikPauseDb, 0], GEKLEMMT), 0);
+    const pegel = (f: number) => pausenPegel(f - storyAb) + (trailer ? trailerPegel(f) : 0) + (aufruf ? aufrufPegel(f - storyAb - storyEnde) : 0);
     schreibeWav(path.join(PUBLIC, 'musik.wav'), await bereiteMusik(musikDatei, gesamtFrames, stimme, storyAb + ZEIT.stimmeStart, pegel));
     info('Musik -18 dB, unter der Stimme geduckt');
   }

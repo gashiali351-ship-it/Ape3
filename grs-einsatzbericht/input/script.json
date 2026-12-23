@@ -1,15 +1,30 @@
-[
-  { "typ": "ki",   "datei": "anfahrt.mp4",   "phase": "story", "ort": "MÜNCHEN" },
-  { "typ": "ki",   "datei": "gehweg.mp4",    "phase": "story", "bei": "Dann geht es" },
-  { "typ": "ki",   "datei": "haus.mp4",      "phase": "story", "bei": "heute eine Spüle", "zahl": "1 SPÜLE" },
-  { "typ": "ki",   "datei": "klingeln.mp4",  "phase": "story", "bei": "Wir klingeln" },
-  { "typ": "ki",   "datei": "tuer.mp4",      "phase": "story", "bei": "Die Tür" },
-  { "typ": "foto", "datei": "spuele-vorher.mp4",    "phase": "vorher",  "bei": "Und da steht sie" },
-  { "typ": "foto", "datei": "spuele-vorher.mp4",    "phase": "vorher",  "bei": "Manche würden", "ab": 4.5, "uebergang": "blende" },
-  { "typ": "ki",   "datei": "material.mp4",  "phase": "story", "bei": "Null Ausreden", "zahl": "0 AUSREDEN" },
-  { "typ": "ki",   "datei": "schrubben.mp4", "phase": "story" },
-  { "typ": "foto", "datei": "spuele-schrubben.mp4", "phase": "vorher",  "bei": "Streifen für Streifen", "ab": 7.6, "uebergang": "blende" },
-  { "typ": "foto", "datei": "spuele-nachher.jpg",   "phase": "nachher", "bei": "Und dann das", "paar": "spuele-vorher.jpg" },
-  { "typ": "foto", "datei": "spuele-nachher.mp4",   "phase": "nachher", "bei": "Keine neue Spüle", "ab": 1.6, "uebergang": "blende" },
-  { "typ": "ki",   "datei": "fertig.mp4",    "phase": "story" }
-]
+{
+  "weglassen": ["Nicht mehr, nicht weniger."],
+  "szenen": [
+    { "typ": "ki",   "datei": "anfahrt.mp4",        "phase": "story", "ort": "MÜNCHEN", "ab": 1.3 },
+    { "typ": "ki",   "datei": "eimer.mp4",          "phase": "story", "bei": "der Eimer steht" },
+    { "typ": "ki",   "datei": "gehweg.mp4",         "phase": "story", "bei": "Dann geht es" },
+    { "typ": "ki",   "datei": "haus.mp4",           "phase": "story", "bei": "bis vor die Haustür", "ab": 0.8 },
+    { "typ": "ki",   "datei": "kundin-aufgabe.mp4", "phase": "story", "bei": "Der Auftrag heute", "zahl": "1 SPÜLE" },
+    { "typ": "ki",   "datei": "klingeln.mp4",       "phase": "story", "bei": "Wir klingeln", "ab": 0.9 },
+    { "typ": "ki",   "datei": "kundin-licht.mp4",   "phase": "story", "bei": "und drinnen" },
+    { "typ": "ki",   "datei": "tuer.mp4",           "phase": "story", "bei": "Die Tür", "ab": 0.2 },
+    { "typ": "ki",   "datei": "gruss.mp4",          "phase": "story", "bei": "kurzer Gruß" },
+    { "typ": "ki",   "datei": "flur.mp4",           "phase": "story", "bei": "ab in die Küche" },
+    { "typ": "ki",   "datei": "kueche.mp4",         "phase": "story" },
+    { "typ": "foto", "datei": "spuele-vorher.mp4",  "phase": "vorher",  "bei": "Und da steht sie", "pause": 2.2, "uebergang": "blende" },
+    { "typ": "foto", "datei": "spuele-vorher.mp4",  "phase": "vorher",  "bei": "Weiße Beläge", "ab": 5.6, "uebergang": "blende" },
+    { "typ": "foto", "datei": "spuele-vorher.mp4",  "phase": "vorher",  "bei": "Flecken bis", "ab": 3.0, "nah": [58, 80, 1.35], "uebergang": "blende" },
+    { "typ": "ki",   "datei": "kundin-sorge.mp4",   "phase": "story", "bei": "Manche würden" },
+    { "typ": "ki",   "datei": "material.mp4",       "phase": "story", "bei": "Null Ausreden", "zahl": "0 AUSREDEN" },
+    { "typ": "ki",   "datei": "handschuhe.mp4",     "phase": "story", "bei": "Handschuhe an" },
+    { "typ": "ki",   "datei": "zuschauen.mp4",      "phase": "story", "bei": "und dann wird" },
+    { "typ": "foto", "datei": "spuele-schrubben.mp4", "phase": "vorher", "bei": "Streifen für Streifen", "ab": 7.6, "uebergang": "blende" },
+    { "typ": "foto", "datei": "spuele-schrubben.mp4", "phase": "vorher", "bei": "der Stahl wieder", "ab": 10.4, "nah": [22, 62, 1.3], "uebergang": "blende" },
+    { "typ": "foto", "datei": "spuele-nachher.jpg", "phase": "nachher", "bei": "Und dann das", "paar": "spuele-vorher.jpg" },
+    { "typ": "ki",   "datei": "kundin-staunt.mp4",  "phase": "story", "bei": "Keine neue Spüle" },
+    { "typ": "foto", "datei": "spuele-nachher.mp4", "phase": "nachher", "bei": "Nur Handarbeit", "ab": 2.2, "uebergang": "blende" },
+    { "typ": "ki",   "datei": "highfive.mp4",       "phase": "story", "bei": "Auftrag erledigt" },
+    { "typ": "ki",   "datei": "fertig.mp4",         "phase": "story", "bei": "GRS", "ab": 1.2 }
+  ]
+}

@@ -60,7 +60,7 @@ export const ZEIT = {
   /** Unschaerfe-Uebergang aus dem Intro und ins Outro */
   blurUebergang: 8,
   /** Ueberblendung zwischen den Szenen */
-  blende: 9,
+  blende: 8,
 };
 
 /** Trailer: fuenf Einstellungen, dazwischen ein einziges Bild vom Ergebnis, dann Standbild, Rueckspulen, Texttafel */
@@ -79,9 +79,11 @@ export const HINWEIS = {dauer: s(2.7), vorHaelfte: s(0.3)};
 
 /** Mindest- und Wunschlaengen je Szenenart (Frames). */
 export const SZENENLAENGE = {
-  ki: {min: s(3), wunsch: s(3.5)},
-  zahl: {min: s(3), wunsch: s(3.5)},
-  foto: {min: s(2.4), wunsch: s(3)},
+  ki: {min: s(0.8), wunsch: s(2)},
+  zahl: {min: s(2.3), wunsch: s(2.8)},
+  foto: {min: s(0.8), wunsch: s(2)},
+  /** Foto, das als Kachel hereinfliegt */
+  kachel: {min: s(1.7), wunsch: s(2.6)},
   wischer: {min: s(3.3), wunsch: s(4.2)},
   wischerDirekt: {min: s(2.4), wunsch: s(3)},
   /** Lange Standfotos bekommen Detail-Ausschnitte. Clips nie, die bewegen sich selbst. */
@@ -93,8 +95,12 @@ export const AUDIO = {
   stimmeDb: -16,
   /** Musik relativ zur Stimme */
   musikDb: -18,
+  /** Laengere Sprechpausen in der Aufnahme werden auf so viele Sekunden gekuerzt */
+  pauseMax: 0.2,
   /** Zusaetzliche Absenkung, solange gesprochen wird */
   duckingDb: -5,
+  /** Schlag beim ersten echten Vorher-Bild */
+  enthuellung: 0.35,
   klick: 0.5,
   klickIntro: 0.28,
   shine: 0.55,
@@ -106,8 +112,30 @@ export const AUDIO = {
   /** Musik im Trailer: Montage lauter, beim Standbild fast weg (dB) */
   musikMontageDb: 10,
   musikFrageDb: -12,
+  /** Musik in einer gewollten Pause ("pause" im script.json): fuellt die Stille (dB) */
+  musikPauseDb: 8,
   /** Musik beim Aufruf (dB) */
   musikAufrufDb: 9,
+};
+
+/** Geraeusche zu den 3D-Szenen: Clipname -> Sekunde im Clip, Lautstaerke, Ende */
+const schritte = (von: number, bis: number, laut: number) =>
+  Array.from({length: Math.floor((bis - von) * 2) + 1}, (_, i) => ({datei: `schritt${1 + (i % 2)}`, bei: von + i / 2, laut}));
+export const GERAEUSCHE: Record<string, {datei: string; bei: number; laut: number; bis?: number}[]> = {
+  eimer: [{datei: 'henkel', bei: 0.52, laut: 0.5}],
+  gehweg: schritte(0.15, 4.7, 0.5),
+  haus: schritte(0, 4.5, 0.3),
+  'kundin-aufgabe': [{datei: 'schrubb', bei: 0, laut: 0.35, bis: 0.75}],
+  klingeln: [{datei: 'klingel', bei: 1.37, laut: 0.3}],
+  'kundin-licht': [{datei: 'schalter', bei: 0.48, laut: 0.7}],
+  tuer: [{datei: 'schalter', bei: 0.2, laut: 0.4}],
+  flur: [...schritte(0.3, 2, 0.8), ...schritte(0.38, 2, 0.55)],
+  kueche: [...schritte(0.05, 1.6, 0.8), ...schritte(0.2, 2, 0.55)],
+  material: [{datei: 'henkel', bei: 1, laut: 0.45}],
+  handschuhe: [{datei: 'klatsch', bei: 0.27, laut: 0.45}],
+  schrubben: [{datei: 'schrubb', bei: 0, laut: 0.35}],
+  zuschauen: [{datei: 'schrubb', bei: 0, laut: 0.4}],
+  highfive: [{datei: 'klatsch', bei: 0.42, laut: 0.4}],
 };
 
 export const WHISPER = {

@@ -62,6 +62,8 @@ export type Pose = {
   brauen?: number;
   /** 0 = Laecheln, 1 = Kinnlade unten */
   mund?: number;
+  /** Form des offenen Munds: 0 = rund (Staunen, Reden), 1 = breites Lachen */
+  froh?: number;
   /** Augengroesse, 1 = normal */
   augen?: number;
 };
@@ -132,11 +134,19 @@ const aufOffen = (x: number, y: number, mund: number, hoch: number): V3 => {
   }
   return [x, y, auf(x, a, hoch)[2]];
 };
-/** Ellipse, die sich auf die Gesichtsoberflaeche legt */
-const mundflaeche = (cy: number, rx: number, ry: number, mund: number, hoch: number) => {
+/** Punkt im Einheitskreis -> Punkt im Mund. Rund oder als Lachen: oben flach, Winkel hochgezogen. */
+type Mundform = (u: number, v: number) => [number, number];
+const mundform = (mund: number, froh: number): Mundform => {
+  const ry = 0.003 + 0.0265 * mund;
+  const rx = (0.024 - 0.0035 * mund) * (1 + 0.32 * froh);
+  const cy = -0.0555 - ry;
+  return (u, v) => [u * rx, cy + v * ry * (v > 0 ? 1 - 0.7 * froh : 1 - 0.1 * froh) + froh * (0.0125 * u * u + 0.45 * ry * u * u - 0.001)];
+};
+/** Ausschnitt der Mundform (Mitte v0, Breite b, Hoehe h), der sich auf die Gesichtsoberflaeche legt */
+const mundflaeche = (form: Mundform, v0: number, b: number, h: number, mund: number, hoch: number) => {
   const g = new THREE.RingGeometry(0, 1, 36, 6);
   const p = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...aufOffen(p.getX(i) * rx, cy + p.getY(i) * ry, mund, hoch));
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...aufOffen(...form(p.getX(i) * b, v0 + p.getY(i) * h), mund, hoch));
   g.computeVertexNormals();
   return g;
 };
@@ -434,27 +444,25 @@ export class Figur {
     this.lider.forEach((l) => (l.rotation.x = -0.48 + lid * 1.4));
     this.brauen.forEach((b) => b.position.set(0, p.brauen ?? 0, -Math.max(0, p.brauen ?? 0) * 0.3));
     this.augen.forEach((a) => a.scale.setScalar(p.augen ?? 1));
-    this.setzeMund(p.mund ?? 0);
+    this.setzeMund(p.mund ?? 0, p.froh ?? 0);
   }
 
   /** Offener Mund: Hoehle, Zaehne, Zunge und Lippen liegen passend auf dem heruntergeklappten Kiefer */
-  private setzeMund(mund: number) {
+  private setzeMund(mund: number, froh: number) {
     const auf = mund > 0.03;
     this.gesicht.morphTargetInfluences![0] = mund;
     this.lachen.visible = !auf;
     for (const m of Object.values(this.offen)) m.visible = auf;
     if (!auf) return;
-    const ry = 0.003 + 0.0265 * mund;
-    const rx = 0.024 - 0.0035 * mund;
-    const cy = -0.0555 - ry;
+    const form = mundform(mund, froh);
     const {hoehle, zunge, zaehne, lippen} = this.offen;
     for (const m of Object.values(this.offen)) m.geometry.dispose();
-    hoehle.geometry = mundflaeche(cy, rx, ry, mund, 0.001);
-    zunge.geometry = mundflaeche(cy - ry * 0.52, rx * 0.66, ry * 0.42, mund, 0.0018);
-    zaehne.geometry = mundflaeche(cy + ry * 0.72, rx * 0.66, ry * 0.2, mund, 0.0018);
+    hoehle.geometry = mundflaeche(form, 0, 1, 1, mund, 0.001);
+    zunge.geometry = mundflaeche(form, -0.52 - 0.16 * froh, 0.66 - 0.18 * froh, 0.42 - 0.16 * froh, mund, 0.0018);
+    zaehne.geometry = mundflaeche(form, 0.72 - 0.42 * froh, 0.66 + 0.16 * froh, 0.2 + 0.42 * froh, mund, 0.0022);
     const rand = Array.from({length: 24}, (_, i) => {
       const w = (i / 24) * Math.PI * 2;
-      return new THREE.Vector3(...aufOffen(Math.cos(w) * rx, cy + Math.sin(w) * ry, mund, 0.001));
+      return new THREE.Vector3(...aufOffen(...form(Math.cos(w), Math.sin(w)), mund, 0.001));
     });
     lippen.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rand, true), 60, 0.0036, 10, true);
   }

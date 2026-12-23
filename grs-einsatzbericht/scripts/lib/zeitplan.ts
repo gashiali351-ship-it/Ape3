@@ -30,13 +30,14 @@ const abstand = (a: string, b: string) => {
 const klingtWie = (a: string, b: string) =>
   a === b || abstand(a, b) <= (Math.min(a.length, b.length) >= 8 ? 2 : Math.min(a.length, b.length) >= 5 ? 1 : 0);
 
-const findeStelle = (woerter: Wort[], phrase: string, ab: number): number | null => {
+/** Nummer des Wortes, an dem `phrase` beginnt */
+export const findeStelle = (woerter: Wort[], phrase: string, ab: number): number | null => {
   const gesucht = phrase.split(/\s+/).map(vergleich).filter(Boolean);
   if (gesucht.length === 0) return null;
   for (const gleich of [(a: string, b: string) => a === b, klingtWie]) {
     for (let i = 0; i + gesucht.length <= woerter.length; i++) {
       if (woerter[i].von < ab) continue;
-      if (gesucht.every((g, k) => gleich(vergleich(woerter[i + k].text), g))) return woerter[i].von;
+      if (gesucht.every((g, k) => gleich(vergleich(woerter[i + k].text), g))) return i;
     }
   }
   return null;
@@ -51,8 +52,8 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
   const laenge = skript.map((s, i) => {
     if (s.dauer) return {min: s.dauer * FPS, wunsch: s.dauer * FPS};
     if (s.paar) return direkt[i] ? SZENENLAENGE.wischerDirekt : SZENENLAENGE.wischer;
-    if (s.typ === 'foto') return s.zahl ? {min: 105, wunsch: 115} : SZENENLAENGE.foto;
-    return s.zahl ? SZENENLAENGE.zahl : SZENENLAENGE.ki;
+    if (s.zahl) return s.typ === 'foto' ? {min: 105, wunsch: 115} : SZENENLAENGE.zahl;
+    return s.typ === 'foto' && (s.uebergang ?? 'kachel') === 'kachel' ? SZENENLAENGE.kachel : SZENENLAENGE[s.typ];
   });
   const summe = (von: number, bis: number, art: 'min' | 'wunsch') =>
     laenge.slice(von, bis).reduce((a, l) => a + l[art], 0);
@@ -69,7 +70,7 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
       if (s.bei) warne(`Szene ${s.nr}: "${s.bei}" kommt im Text (nach der vorigen Szene) nicht vor – wird automatisch platziert.`);
       return;
     }
-    const f = frame(stelle) - (s.zahl && !s.bei ? 8 : 3);
+    const f = frame(woerter[stelle].von) - (s.zahl && !s.bei ? 8 : 3);
     // Fuer ein gewuenschtes Stichwort duerfen die Szenen davor/danach bis 10 % enger werden
     const eng = s.bei ? 0.9 : 1;
     const passt =
