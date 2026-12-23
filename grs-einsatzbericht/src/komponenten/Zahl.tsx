@@ -1,13 +1,39 @@
-import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {FARBEN, ZEIT} from '../config';
+import {interpolate, random, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Halbton} from '../anime/Halbton';
+import {BREITE, HOEHE, SCHRIFT_MANGA, STIL, ZEIT} from '../config';
 
 const GEKLEMMT = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+/** Mitte des Schriftzugs */
+const MITTE = {x: 540, y: 800};
+/** Mittlere Zeichenbreite der Manga-Schrift (Anteil der Schriftgroesse) */
+const ZEICHEN = 0.54;
 
-/** Extrudierte Tiefe ueber gestapelte Schatten. */
-const tiefe = (ebenen: number, schritt: number) =>
-  Array.from({length: ebenen}, (_, i) => `${-(i + 1) * schritt * 0.6}px ${(i + 1) * schritt}px 0 color-mix(in srgb, var(--akzent) ${62 - i * 4}%, #020812)`).join(', ');
+/** Eine Zeile Manga-Schrift: Schlagschatten, weisse Aussenkontur, dicke schwarze Kontur, Fuellung. */
+const Zeile: React.FC<{text: string; px: number; y: number; fuellung: string; children?: React.ReactNode}> = ({text, px, y, fuellung, children}) => {
+  const schrift = {fontFamily: SCHRIFT_MANGA, fontSize: px, textAnchor: 'middle' as const, letterSpacing: px * 0.02, strokeLinejoin: 'round' as const};
+  return (
+    <g>
+      <text {...schrift} x={px * 0.03} y={y + px * 0.035} fill={STIL.tinte} stroke={STIL.tinte} strokeWidth={px * 0.13}>
+        {text}
+      </text>
+      <text {...schrift} y={y} fill={STIL.papier} stroke={STIL.papier} strokeWidth={px * 0.13}>
+        {text}
+      </text>
+      <text {...schrift} y={y} fill={STIL.tinte} stroke={STIL.tinte} strokeWidth={px * 0.075}>
+        {text}
+      </text>
+      <text {...schrift} y={y} fill={fuellung}>
+        {text}
+      </text>
+      {children}
+    </g>
+  );
+};
 
-/** "6 STUNDEN" -> grosse 6 auf Leuchttafel, STUNDEN darunter. Text ohne Ziffer: alles in einer Zeile. */
+/**
+ * Zahlen-Moment im Manga-Stil: "6 STUNDEN" -> riesige, schraege 6 mit dicker Kontur und Halbton-Raster,
+ * STUNDEN darunter. Schlaegt direkt nach dem Impact-Blitz ein. Text ohne Ziffer: alles in einer Zeile.
+ */
 export const Zahl: React.FC<{text: string}> = ({text}) => {
   const frame = useCurrentFrame() - ZEIT.zahlVerzoegerung;
   const {fps} = useVideoConfig();
@@ -16,91 +42,67 @@ export const Zahl: React.FC<{text: string}> = ({text}) => {
   const rausAb = ZEIT.zahlRein + ZEIT.zahlHalt;
   if (frame > rausAb + ZEIT.zahlRaus) return null;
 
-  // Unterdaempfte Feder = leichter Overshoot
-  const pop = spring({frame, fps, config: {damping: 11, stiffness: 190, mass: 0.75}});
+  // Einschlag: kommt gross von vorn, federt kurz nach
+  const feder = spring({frame, fps, config: {damping: 11, stiffness: 260, mass: 0.6}});
   const raus = interpolate(frame, [rausAb, rausAb + ZEIT.zahlRaus], [0, 1], GEKLEMMT);
-  // Tafel "springt an": kurzes Flackern wie eine Anzeigetafel
-  const licht = interpolate(frame, [3, 5, 7, 9, 11], [0.25, 1, 0.45, 1, 1], GEKLEMMT);
+  const mass = (2.5 - 1.5 * feder) * (1 + raus * 0.22);
+  // Nachzittern auf Zweiern
+  const zittern = Math.max(0, 1 - frame / 12) * 7;
+  const versatz = (achse: string) => (random(`zahl-${achse}-${Math.floor(frame / 2)}`) * 2 - 1) * zittern;
 
   // Versalien, aber "m²" bleibt "m²"
   const versal = text.trim().toLocaleUpperCase('de-DE').replace(/M([²³])/g, 'm$1');
   const treffer = versal.match(/^([\d.,:%€+\-–]+)\s*(.*)$/);
   const gross = treffer?.[1] ?? null;
   const klein = treffer ? treffer[2] : versal;
-  const grossPx = gross ? Math.min(400, 620 / (gross.length * 0.62)) : 0;
-  const kleinPx = Math.min(gross ? 104 : 150, 640 / Math.max(1, klein.length * 0.74));
+  const grossPx = gross ? Math.min(700, 820 / (gross.length * ZEICHEN)) : 0;
+  const kleinPx = Math.min(gross ? 280 : 320, 900 / Math.max(1, klein.length * ZEICHEN));
+  // Bangers: Versalhoehe = 0,7 der Schriftgroesse. Beide Zeilen zusammen sitzen mittig.
+  const hoehe = grossPx * 0.7 + (gross && klein ? kleinPx * 0.2 : 0) + (klein ? kleinPx * 0.7 : 0);
+  const grossY = -hoehe / 2 + grossPx * 0.7;
+  const kleinY = hoehe / 2;
+  const maske = `zahl-${versal.replace(/[^A-Z0-9]/gi, '')}`;
 
   return (
-    <div style={{position: 'absolute', inset: 0, perspective: 1300}}>
-      <div
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: 790,
-          minWidth: 560,
-          padding: gross ? '38px 70px 50px' : '64px 60px',
-          boxSizing: 'border-box',
-          textAlign: 'center',
-          borderRadius: 26,
-          opacity: Math.min(1, frame / 3) * (1 - raus),
-          transform: `translate(-50%, -50%) scale(${pop * (1 + raus * 0.12)}) rotateX(7deg) rotateY(${interpolate(frame, [0, rausAb], [-13, -5])}deg)`,
-          background: 'linear-gradient(165deg, #16304f 0%, #0a1830 48%, #050d1b 100%)',
-          border: '2px solid rgba(var(--akzent-rgb),0.6)',
-          boxShadow: [
-            'inset 0 2px 0 rgba(255,255,255,0.18)',
-            'inset 0 0 90px rgba(var(--akzent-rgb),0.16)',
-            '8px 8px 0 #0d2039',
-            '14px 15px 0 #081528',
-            '40px 60px 110px rgba(0,0,0,0.85)',
-            `0 0 ${100 * licht}px rgba(var(--akzent-rgb),0.38)`,
-          ].join(', '),
-        }}
-      >
-        {/* Leuchtpunkt-Raster */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 14,
-            borderRadius: 16,
-            backgroundImage: 'radial-gradient(circle, rgba(var(--akzent-rgb),0.24) 1.7px, transparent 2.2px)',
-            backgroundSize: '14px 14px',
-            opacity: 0.75 * licht,
-          }}
-        />
+    <svg
+      viewBox={`0 0 ${BREITE} ${HOEHE}`}
+      style={{position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: Math.min(1, (frame + 1) / 2) * (1 - raus)}}
+    >
+      <defs>
+        <linearGradient id={`${maske}-verlauf`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.1" stopColor={STIL.papier} />
+          <stop offset="0.62" stopColor={STIL.himmelblauHell} />
+          <stop offset="1" stopColor={STIL.himmelblau} />
+        </linearGradient>
+        <radialGradient id={`${maske}-grund`}>
+          <stop offset="0" stopColor="#040A14" stopOpacity="0.62" />
+          <stop offset="0.6" stopColor="#040A14" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#040A14" stopOpacity="0" />
+        </radialGradient>
         {gross ? (
-          <div
-            style={{
-              position: 'relative',
-              fontSize: grossPx,
-              lineHeight: 0.96,
-              fontWeight: 800,
-              letterSpacing: -grossPx * 0.03,
-              opacity: licht,
-              textShadow: `${tiefe(9, 1.7)}, -14px 30px 40px rgba(0,0,0,0.75), 0 0 70px rgba(var(--akzent-rgb),0.75)`,
-            }}
-          >
-            {gross}
-          </div>
+          <clipPath id={maske}>
+            <text fontFamily={SCHRIFT_MANGA} fontSize={grossPx} textAnchor="middle" letterSpacing={grossPx * 0.02} y={grossY}>
+              {gross}
+            </text>
+          </clipPath>
         ) : null}
-        {klein ? (
-          <div
-            style={{
-              position: 'relative',
-              marginTop: gross ? 16 : 0,
-              fontSize: kleinPx,
-              lineHeight: 1,
-              fontWeight: 800,
-              letterSpacing: kleinPx * 0.04,
-              whiteSpace: 'nowrap',
-              color: gross ? 'color-mix(in srgb, var(--akzent) 82%, white)' : FARBEN.weiss,
-              opacity: licht,
-              textShadow: '0 5px 0 rgba(6,40,64,0.95), 0 14px 26px rgba(0,0,0,0.7), 0 0 46px rgba(var(--akzent-rgb),0.65)',
-            }}
-          >
-            {klein}
-          </div>
+      </defs>
+
+      <g transform={`translate(${MITTE.x + versatz('x')} ${MITTE.y + versatz('y')}) rotate(-7) scale(${mass}) skewX(-6)`}>
+        {/* dunkler Grund + Punktraster: haelt die Schrift auf jedem Bild lesbar */}
+        <ellipse rx={560} ry={Math.max(330, hoehe * 0.95)} fill={`url(#${maske}-grund)`} />
+        <Halbton x={-520} y={-Math.max(300, hoehe * 0.85)} b={1040} h={Math.max(600, hoehe * 1.7)} raster={26} von={1} bis={0.1} rund farbe={STIL.himmelblau} deckung={0.55} />
+
+        {gross ? (
+          <Zeile text={gross} px={grossPx} y={grossY} fuellung={`url(#${maske}-verlauf)`}>
+            {/* Halbton in der Ziffer: Punkte wachsen nach unten */}
+            <g clipPath={`url(#${maske})`}>
+              <Halbton x={-420} y={grossY - grossPx * 0.72} b={840} h={grossPx * 0.76} raster={grossPx * 0.045} von={0} bis={1.15} winkel={90} farbe={STIL.himmelblauTief} deckung={0.8} />
+            </g>
+          </Zeile>
         ) : null}
-      </div>
-    </div>
+        {klein ? <Zeile text={klein} px={kleinPx} y={kleinY} fuellung={STIL.papier} /> : null}
+      </g>
+    </svg>
   );
 };

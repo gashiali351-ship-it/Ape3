@@ -21,20 +21,21 @@ export const MediumBild: React.FC<{medium: Medium; frames: number}> = ({medium, 
 };
 
 const FILTER: Record<Look, string> = {
-  ki: 'contrast(1.06) saturate(0.92) brightness(0.96)',
+  // Anime-Bilder bleiben kraeftig: nur einen Hauch mehr Kontrast und Saettigung
+  anime: 'contrast(1.04) saturate(1.06)',
   // bewusst nur leicht: der Dreck soll zu sehen sein und die Aufnahme echt bleiben
   vorher: 'saturate(0.78) brightness(0.9) contrast(1.06)',
   nachher: 'brightness(1.02) saturate(1.14) contrast(1.03)',
 };
 
 const TOENUNG: Record<Look, React.CSSProperties> = {
-  ki: {background: '#12365c', mixBlendMode: 'soft-light', opacity: 0.45},
+  anime: {display: 'none'},
   vorher: {background: '#1d4a78', mixBlendMode: 'soft-light', opacity: 0.3},
   // Soft-Light hebt die Mitten an, ohne dass weisse Fliesen ausbrennen
   nachher: {background: '#ffd9a6', mixBlendMode: 'soft-light', opacity: 0.4},
 };
 
-/** Gemeinsames Grading: KI kuehl-filmisch, Vorher etwas matter und kuehler, Nachher hell/warm/klar. */
+/** Gemeinsames Grading: Anime kraeftig, Vorher etwas matter und kuehler, Nachher hell/warm/klar. */
 export const Grading: React.FC<{look: Look; children: React.ReactNode}> = ({look, children}) => (
   <AbsoluteFill style={{isolation: 'isolate', overflow: 'hidden'}}>
     <AbsoluteFill style={{filter: FILTER[look]}}>{children}</AbsoluteFill>

@@ -1,10 +1,11 @@
-import {AbsoluteFill, Html5Audio, Sequence, staticFile} from 'remotion';
+import {AbsoluteFill, Html5Audio, Sequence, staticFile, useCurrentFrame} from 'remotion';
+import {AnimeSzene} from './anime/AnimeSzene';
+import {Buehne} from './anime/Buehne';
+import {impactFrames} from './anime/Impact';
 import {AUDIO, FARBEN, SCHRIFT, ZEIT} from './config';
-import {Filmlook} from './komponenten/Filmlook';
 import {FotoLabel, FotoSzene} from './komponenten/FotoSzene';
 import {Hud} from './komponenten/Hud';
 import {Intro, KACHEL_START} from './komponenten/Intro';
-import {KiSzene} from './komponenten/KiSzene';
 import {Outro} from './komponenten/Outro';
 import {Untertitel} from './komponenten/Untertitel';
 import {Zahl} from './komponenten/Zahl';
@@ -19,9 +20,29 @@ const aufAkzent = (hex: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? FARBEN.tief : FARBEN.weiss;
 };
 
+/** Schnee im Vordergrund: im Intro und ueber Anime-Szenen mit Schnee. Ueber echten Fotos und dem Outro ist er weg. */
+const schneeDeckung = ({szenen, introFrames, outroStart}: VideoDaten, frame: number) => {
+  const schneit = (f: number) => {
+    if (f < introFrames) return 1;
+    if (f >= outroStart) return 0;
+    const szene = szenen.findLast((s) => f >= s.von);
+    return szene?.typ === 'anime' && szene.schnee ? 1 : 0;
+  };
+  // weich ein- und ausblenden: Mittel ueber 17 Frames
+  let summe = 0;
+  for (let d = -8; d <= 8; d++) summe += schneit(frame + d);
+  return summe / 17;
+};
+
+/**
+ * Der Einsatzbericht im ANIME-MODUS (Regeln: STYLE.md).
+ * Die Reihenfolge der Ebenen gibt die Buehne vor – wie bei jedem anderen Format.
+ */
 export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
   const {szenen, introFrames, outroStart, gesamtFrames, audio} = video;
   const storyFrames = outroStart - introFrames;
+  const frame = useCurrentFrame();
+  const impacts = impactFrames(video);
 
   return (
     <AbsoluteFill
@@ -32,49 +53,56 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
         ...({'--akzent': video.akzent, '--akzent-rgb': rgb(video.akzent), '--auf-akzent': aufAkzent(video.akzent)} as React.CSSProperties),
       }}
     >
-      {/* --- Bild --- */}
-      <Sequence name="Intro" durationInFrames={introFrames + ZEIT.blurUebergang}>
-        <Intro titel={video.titel} ziel={video.kartenZiel} kollage={video.kollage} dauer={introFrames} />
-      </Sequence>
-
-      {szenen.map((szene, i) => (
-        <Sequence
-          key={i}
-          name={`${i + 1} ${szene.typ} ${szene.medium.src.split('/').pop()}`}
-          from={szene.von}
-          durationInFrames={szene.dauer + szene.nachlauf}
-        >
-          {szene.typ === 'ki' ? <KiSzene szene={szene} /> : <FotoSzene szene={szene} index={i} />}
-        </Sequence>
-      ))}
-
-      <Filmlook />
-
-      {/* --- Overlay --- */}
-      {szenen.map((szene, i) =>
-        szene.typ === 'foto' ? (
-          <Sequence key={i} name="Label ECHTES FOTO" from={szene.von} durationInFrames={szene.dauer}>
-            <FotoLabel szene={szene} index={i} />
+      <Buehne
+        impacts={impacts}
+        schnee={schneeDeckung(video, frame)}
+        bild={
+          <>
+            <Sequence name="Intro" durationInFrames={introFrames + ZEIT.blurUebergang}>
+              <Intro titel={video.titel} ziel={video.kartenZiel} kollage={video.kollage} dauer={introFrames} />
+            </Sequence>
+            {szenen.map((szene, i) => (
+              <Sequence
+                key={i}
+                name={`${i + 1} ${szene.typ} ${szene.medium.src.split('/').pop()}`}
+                from={szene.von}
+                durationInFrames={szene.dauer + szene.nachlauf}
+              >
+                {szene.typ === 'anime' ? <AnimeSzene szene={szene} index={i} /> : <FotoSzene szene={szene} index={i} />}
+              </Sequence>
+            ))}
+          </>
+        }
+        drueber={
+          <>
+            {szenen.map((szene, i) =>
+              szene.typ === 'foto' ? (
+                <Sequence key={i} name="Label ECHTES FOTO" from={szene.von} durationInFrames={szene.dauer}>
+                  <FotoLabel szene={szene} index={i} />
+                </Sequence>
+              ) : null,
+            )}
+            {szenen.map((szene, i) =>
+              szene.zahl ? (
+                <Sequence key={i} name={`Zahl ${szene.zahl}`} from={szene.von} durationInFrames={szene.dauer}>
+                  <Zahl text={szene.zahl} />
+                </Sequence>
+              ) : null,
+            )}
+          </>
+        }
+      >
+        {/* clean: HUD und Untertitel wackeln nie mit */}
+        {storyFrames > 0 ? (
+          <Sequence name="HUD" from={introFrames} durationInFrames={storyFrames + ZEIT.blurUebergang}>
+            <Hud video={video} />
           </Sequence>
-        ) : null,
-      )}
-      {szenen.map((szene, i) =>
-        szene.zahl ? (
-          <Sequence key={i} name={`Zahl ${szene.zahl}`} from={szene.von} durationInFrames={szene.dauer}>
-            <Zahl text={szene.zahl} />
-          </Sequence>
-        ) : null,
-      )}
-      {storyFrames > 0 ? (
-        <Sequence name="HUD" from={introFrames} durationInFrames={storyFrames + ZEIT.blurUebergang}>
-          <Hud video={video} />
+        ) : null}
+        <Untertitel bloecke={video.untertitel} />
+        <Sequence name="Outro" from={outroStart} durationInFrames={gesamtFrames - outroStart}>
+          <Outro />
         </Sequence>
-      ) : null}
-      <Untertitel bloecke={video.untertitel} />
-
-      <Sequence name="Outro" from={outroStart} durationInFrames={gesamtFrames - outroStart}>
-        <Outro />
-      </Sequence>
+      </Buehne>
 
       {/* --- Ton --- */}
       {audio.stimme ? (
@@ -90,8 +118,12 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
       {szenen.map((szene, i) => (
         <Sequence key={i} from={szene.von} layout="none" name="Sounds">
           {szene.kachel ? <Ton datei="klick" ab={2} laut={AUDIO.klick} /> : null}
-          {szene.wischer ? <Ton datei="shine" ab={szene.wischer.start} laut={AUDIO.shine} /> : null}
+          {/* Power-up: Schlag im Impact-Frame, direkt danach der Shine auf dem Nachher-Foto */}
+          {szene.powerup ? <Ton datei="shine" ab={szene.powerup.start + szene.powerup.laden + 1} laut={AUDIO.shine} /> : null}
         </Sequence>
+      ))}
+      {impacts.map((ab) => (
+        <Ton key={ab} datei="hit" ab={ab} laut={AUDIO.impact} />
       ))}
       <Ton datei="hit" ab={outroStart} laut={AUDIO.hit} />
     </AbsoluteFill>

@@ -1,15 +1,15 @@
 [
-  { "typ": "ki",   "datei": "anfahrt.mp4",   "phase": "story", "ort": "MÜNCHEN" },
-  { "typ": "ki",   "datei": "gehweg.mp4",    "phase": "story", "bei": "Dann geht es" },
-  { "typ": "ki",   "datei": "haus.mp4",      "phase": "story", "bei": "heute eine Spüle", "zahl": "1 SPÜLE" },
-  { "typ": "ki",   "datei": "klingeln.mp4",  "phase": "story", "bei": "Wir klingeln" },
-  { "typ": "ki",   "datei": "tuer.mp4",      "phase": "story", "bei": "Die Tür" },
-  { "typ": "foto", "datei": "spuele-vorher.mp4",    "phase": "vorher",  "bei": "Und da steht sie" },
-  { "typ": "foto", "datei": "spuele-vorher.mp4",    "phase": "vorher",  "bei": "Manche würden", "ab": 4.5, "uebergang": "blende" },
-  { "typ": "ki",   "datei": "material.mp4",  "phase": "story", "bei": "Null Ausreden", "zahl": "0 AUSREDEN" },
-  { "typ": "ki",   "datei": "schrubben.mp4", "phase": "story" },
-  { "typ": "foto", "datei": "spuele-schrubben.mp4", "phase": "vorher",  "bei": "Streifen für Streifen", "ab": 7.6, "uebergang": "blende" },
-  { "typ": "foto", "datei": "spuele-nachher.jpg",   "phase": "nachher", "bei": "Und dann das", "paar": "spuele-vorher.jpg" },
-  { "typ": "foto", "datei": "spuele-nachher.mp4",   "phase": "nachher", "bei": "Keine neue Spüle", "ab": 1.6, "uebergang": "blende" },
-  { "typ": "ki",   "datei": "fertig.mp4",    "phase": "story" }
+  {"typ": "anime", "datei": "szene01.png", "ort": "MÜNCHEN", "effekt": "fahrt"},
+  {"typ": "anime", "datei": "szene02.png", "bei": "Dann geht es"},
+  {"typ": "anime", "datei": "szene03.png", "bei": "heute eine Spüle", "zahl": "1 SPÜLE"},
+  {"typ": "anime", "datei": "szene04.png", "bei": "Wir klingeln"},
+  {"typ": "anime", "datei": "szene05.png", "bei": "Die Tür", "schnee": false},
+  {"typ": "foto", "datei": "spuele-vorher.mp4", "phase": "vorher", "bei": "Und da steht sie"},
+  {"typ": "foto", "datei": "spuele-vorher.mp4", "phase": "vorher", "bei": "Manche würden", "ab": 4.5, "uebergang": "blende"},
+  {"typ": "anime", "datei": "szene06.png", "bei": "Null Ausreden", "zahl": "0 AUSREDEN", "schnee": false},
+  {"typ": "anime", "datei": "szene07.png", "effekt": "aura", "schnee": false},
+  {"typ": "foto", "datei": "spuele-schrubben.mp4", "phase": "vorher", "bei": "Streifen für Streifen", "ab": 7.6, "uebergang": "blende"},
+  {"typ": "foto", "datei": "spuele-nachher.jpg", "phase": "nachher", "bei": "Und dann das", "paar": "spuele-vorher.jpg"},
+  {"typ": "foto", "datei": "spuele-nachher.mp4", "phase": "nachher", "bei": "Keine neue Spüle", "ab": 1.6, "uebergang": "blende"},
+  {"typ": "anime", "datei": "szene08.png", "effekt": "glanz", "schnee": false}
 ]

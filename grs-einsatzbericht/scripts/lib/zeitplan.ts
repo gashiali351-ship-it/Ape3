@@ -4,7 +4,7 @@ import {istClip, type SkriptSzene} from './skript';
 import {info, warne} from './werkzeug';
 import {nackt, type Wort} from './whisper';
 
-type Plan = Pick<Szene, 'von' | 'dauer' | 'nachlauf' | 'uebergang' | 'schnitte' | 'kachel' | 'wischer'>;
+type Plan = Pick<Szene, 'von' | 'dauer' | 'nachlauf' | 'uebergang' | 'schnitte' | 'kachel' | 'powerup'>;
 
 const EINER = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
 const ZEHNER = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
@@ -46,13 +46,13 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
   const n = skript.length;
   const frame = (sek: number) => Math.round(sek * FPS) + ZEIT.stimmeStart;
 
-  // Steht das Vorher-Foto direkt davor schon im Vollbild, wird sofort gewischt (ohne neue Kachel)
+  // Steht das Vorher-Foto direkt davor schon als Panel da, startet das Power-up sofort (ohne neue Kachel)
   const direkt = skript.map((s, i) => Boolean(s.paar && i > 0 && skript[i - 1].typ === 'foto' && skript[i - 1].datei === s.paar));
   const laenge = skript.map((s, i) => {
     if (s.dauer) return {min: s.dauer * FPS, wunsch: s.dauer * FPS};
-    if (s.paar) return direkt[i] ? SZENENLAENGE.wischerDirekt : SZENENLAENGE.wischer;
+    if (s.paar) return direkt[i] ? SZENENLAENGE.powerupDirekt : SZENENLAENGE.powerup;
     if (s.typ === 'foto') return s.zahl ? {min: 105, wunsch: 115} : SZENENLAENGE.foto;
-    return s.zahl ? SZENENLAENGE.zahl : SZENENLAENGE.ki;
+    return s.zahl ? SZENENLAENGE.zahl : SZENENLAENGE.anime;
   });
   const summe = (von: number, bis: number, art: 'min' | 'wunsch') =>
     laenge.slice(von, bis).reduce((a, l) => a + l[art], 0);
@@ -122,10 +122,10 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
   }
 
   // 3. Uebergaenge und Innenleben der Szenen
-  // Harte Schnitte gibt es nur bei Zahlen (dort schlaegt die Tafel ein), sonst fliessen die Bilder ineinander
+  // Harte Schnitte gibt es nur bei Zahlen (dort sitzt der Impact-Frame), sonst fliessen die Bilder ineinander
   const uebergang = skript.map((s, i): Szene['uebergang'] => {
     if (direkt[i]) return 'hart';
-    if (i === 0 && s.typ === 'ki') return 'blur'; // aus dem Intro heraus
+    if (i === 0 && s.typ === 'anime') return 'blur'; // aus dem Intro heraus
     if (s.uebergang) return s.uebergang === 'schnitt' ? 'hart' : s.uebergang;
     if (s.typ === 'foto') return 'kachel';
     return s.zahl ? 'hart' : 'blende';
@@ -145,19 +145,19 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
     const voll = kachel ? kachel.rein + kachel.halt + kachel.zoom : 0;
 
     let ruhig = voll; // ab hier passiert im Bild nichts Eigenes mehr
-    let wischer: Szene['wischer'];
+    let powerup: Szene['powerup'];
     if (s.paar) {
       const luft = Math.max(0, d - laenge[i].min);
-      wischer = {
-        start: voll + Math.round(ZEIT.wischerVorlauf * enge + Math.min(15, luft * 0.3)),
-        dauer: Math.round(ZEIT.wischer * enge),
+      powerup = {
+        start: voll + Math.round(ZEIT.powerupVorlauf * enge + Math.min(15, luft * 0.3)),
+        laden: Math.round(ZEIT.aufladen * enge),
         sweep: Math.round(ZEIT.sweep * enge),
       };
-      ruhig = wischer.start + wischer.dauer;
+      ruhig = powerup.start + powerup.laden;
     }
     if (s.zahl) ruhig = Math.max(ruhig, ZEIT.zahlVerzoegerung + ZEIT.zahlRein + ZEIT.zahlHalt + ZEIT.zahlRaus);
 
-    // Lange Standfotos bekommen Detail-Ausschnitte; Clips und 3D-Szenen bewegen sich selbst
+    // Lange Standfotos bekommen Detail-Ausschnitte; Clips bewegen sich selbst, Anime-Szenen haben ihre Kamerafahrt
     const schnitte: number[] = [];
     const rest = d - ruhig;
     if (s.typ === 'foto' && !istClip(s.datei) && rest > SZENENLAENGE.zwischenschnitt) {
@@ -175,7 +175,7 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
       uebergang: uebergang[i],
       schnitte,
       kachel,
-      wischer,
+      powerup,
     };
   });
 };

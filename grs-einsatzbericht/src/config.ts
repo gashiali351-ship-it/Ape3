@@ -6,7 +6,10 @@
 export const FPS = 30;
 export const BREITE = 1080;
 export const HOEHE = 1920;
+/** HUD und Untertitel: clean */
 export const SCHRIFT = 'Inter';
+/** Zahlen-Momente und Panel-Label: Manga */
+export const SCHRIFT_MANGA = 'Bangers';
 
 /** TikTok-Safe-Zones: hier darf kein wichtiger Text liegen (px). */
 export const SAFE = {oben: 180, unten: 400, rechts: 140, links: 48};
@@ -23,6 +26,32 @@ export const FARBEN = {
   grau: '#A9B7C6',
 };
 
+
+/**
+ * ANIME-MODUS – der Look aller Videos. Die Regeln dazu stehen in STYLE.md.
+ * Wer hier einen Wert aendert, aendert ihn dort mit.
+ */
+export const STIL = {
+  /** Aura, Sparkles, Speedlines, Glanz. Fest – kommt NICHT aus dem Logo. */
+  himmelblau: '#5CC8FF',
+  himmelblauHell: '#C9EEFF',
+  himmelblauTief: '#1E9BE6',
+  /** Konturen, Panel-Rahmen, Schlagschatten */
+  tinte: '#05060C',
+  papier: '#FFFFFF',
+
+  /** Kamerafahrt ueber dem Anime-Bild: Hintergrund-Zoom von/bis, Figur laeuft um diesen Anteil vor */
+  kamera: {zoomVon: 1.06, zoomBis: 1.15, schwenk: 1.7, figurVorlauf: 0.05, figurSchwenk: 14},
+  /** Figur: Atmen (Anteil der Hoehe, Sekunden je Atemzug) und Schweben (px, Sekunden) */
+  atmen: {hub: 0.006, sekunden: 3.4},
+  schweben: {px: 5, sekunden: 4.6},
+
+  /** Manga-Panel fuer echte Fotos (px im 1080x1920-Bild) */
+  panel: {b: 1000, h: 1440, x: 540, y: 990, rahmen: 18, steg: 5, schatten: 16},
+  /** Speedlines und Aura flackern "auf Zweiern/Dreiern" wie handgezeichnet */
+  flackern: {speedlines: 2, aura: 3},
+  korn: 0.18,
+};
 
 export const MARKE = {
   rubrik: 'EINSATZBERICHT',
@@ -42,19 +71,29 @@ export const ZEIT = {
   /** Luft zwischen letztem Wort und Outro */
   nachStimme: s(0.4),
 
-  /** Foto-Kachel: reinfliegen, halten, auf Vollbild zoomen */
+  /** Foto-Kachel: reinfliegen, halten, zum Manga-Panel wachsen */
   kachelRein: s(0.4),
   kachelHalt: s(0.5),
   kachelZoom: s(0.43),
 
-  /** Vorher/Nachher-Wischer */
-  wischerVorlauf: s(0.4),
-  wischer: s(0.8),
+  /** Vorher -> Nachher als Power-up: Vorher steht, Figur laedt Aura auf, Impact, Glanz laeuft ueber das Nachher-Foto */
+  powerupVorlauf: s(0.4),
+  aufladen: s(0.9),
   sweep: s(0.6),
 
-  /** Zahlen-Momente */
-  zahlVerzoegerung: s(0.15),
-  zahlRein: s(0.35),
+  /** Impact-Frame: weisser Blitz (Frames), danach Screen-Shake (Frames, Ausschlag in px) */
+  blitz: 2,
+  shake: 10,
+  shakePx: 26,
+  /** Aura in einer Anime-Szene: startet nach so vielen Frames und ist nach so vielen voll da */
+  auraStart: 6,
+  auraRein: 12,
+  /** Speedlines bei Zahlen und beim Aura-Start: so lange stehen sie */
+  speedlines: s(0.7),
+
+  /** Zahlen-Momente: schlagen direkt nach dem Blitz ein */
+  zahlVerzoegerung: 2,
+  zahlRein: s(0.2),
   zahlHalt: s(1.5),
   zahlRaus: s(0.25),
 
@@ -66,11 +105,11 @@ export const ZEIT = {
 
 /** Mindest- und Wunschlaengen je Szenenart (Frames). */
 export const SZENENLAENGE = {
-  ki: {min: s(3), wunsch: s(3.5)},
+  anime: {min: s(3), wunsch: s(3.5)},
   zahl: {min: s(3), wunsch: s(3.5)},
   foto: {min: s(2.4), wunsch: s(3)},
-  wischer: {min: s(3.3), wunsch: s(4.2)},
-  wischerDirekt: {min: s(2.4), wunsch: s(3)},
+  powerup: {min: s(3.6), wunsch: s(4.6)},
+  powerupDirekt: {min: s(2.6), wunsch: s(3.3)},
   /** Lange Standfotos bekommen Detail-Ausschnitte. Clips nie, die bewegen sich selbst. */
   zwischenschnitt: s(2.5),
 };
@@ -86,6 +125,8 @@ export const AUDIO = {
   klickIntro: 0.28,
   shine: 0.55,
   hit: 0.7,
+  /** derselbe Schlag, leiser: Impact-Frames bei Zahlen und beim Power-up */
+  impact: 0.4,
 };
 
 export const WHISPER = {

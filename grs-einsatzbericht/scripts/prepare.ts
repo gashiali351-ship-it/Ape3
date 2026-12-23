@@ -2,7 +2,8 @@ import {copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync} from 'node:f
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {FPS, MARKE, ZEIT} from '../src/config';
-import type {Medium, Szene, VideoDaten} from '../src/typen';
+import type {Ebenen, Medium, Punkt, Szene, VideoDaten} from '../src/typen';
+import {bereiteAnime, findeGlanzpunkte} from './lib/ebenen';
 import {bereiteLogo, bereiteMedium, leseAkzent} from './lib/medien';
 import {findeOrt} from './lib/orte';
 import {ladeSkript} from './lib/skript';
@@ -23,6 +24,11 @@ export const legeSchriftAb = () => {
       path.join(PUBLIC, 'schrift', `inter-${g}.woff2`),
     );
   }
+  // Manga-Schrift fuer Zahlen-Momente und Panel-Label
+  copyFileSync(
+    path.join(WURZEL, 'node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2'),
+    path.join(PUBLIC, 'schrift', 'bangers.woff2'),
+  );
 };
 
 /** Liest /input, bereitet alles auf und schreibt build/video.json. */
@@ -43,19 +49,28 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   cpSync(path.join(WURZEL, 'assets'), PUBLIC, {recursive: true});
 
   schritt('Bilder und Clips aufbereiten');
+  // Anime-Bilder: auf 9:16 bringen und in Figur + Hintergrund trennen
+  const anime = await bereiteAnime(skript.flatMap((s) => [...(s.typ === 'anime' ? [s.datei] : []), ...(s.figur ? [s.figur] : [])]));
+  // echte Fotos und Clips
   const cache = new Map<string, Medium>();
-  const medium = async (datei: string, ab = 0) => {
+  const foto = async (datei: string, ab = 0) => {
     const schluessel = `${datei}@${ab}`;
     if (!cache.has(schluessel)) cache.set(schluessel, await bereiteMedium(datei, ab));
     return cache.get(schluessel)!;
   };
+  const medium = async (s: {typ: 'anime' | 'foto'; datei: string; ab?: number}) =>
+    s.typ === 'anime' ? anime.get(s.datei)!.medium : foto(s.datei, s.ab);
   for (const s of skript) {
-    await medium(s.datei, s.ab);
-    if (s.paar) await medium(s.paar);
+    await medium(s);
+    if (s.paar) await foto(s.paar);
   }
   await bereiteLogo(logo);
   const akzent = await leseAkzent(logo);
-  info(`${cache.size} Medien bereit`);
+  const mitFigur = [...anime.values()].filter((a) => a.ebenen).length;
+  info(`${anime.size} Anime-Bilder (${mitFigur} mit freigestellter Figur), ${cache.size} Fotos und Clips bereit`);
+  if (anime.size && mitFigur === 0) {
+    warne('In keinem Anime-Bild wurde eine Figur gefunden: kein Parallax, keine Aura. Figur ganz und klar vom Hintergrund abgesetzt ins Bild setzen.');
+  }
 
   schritt('Stimme und Untertitel');
   const stimme = await bereiteStimme(voiceover);
@@ -75,11 +90,28 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
 
   const szenen: Szene[] = [];
   for (const [i, s] of skript.entries()) {
+    const m = await medium(s);
+    const ebenen = s.typ === 'anime' ? anime.get(s.datei)!.ebenen : undefined;
+    // Power-up: die Figur aus "figur", sonst die aus der letzten Anime-Szene davor (oder der naechsten danach)
+    let kraft: Ebenen | undefined;
+    if (s.paar) {
+      const nachbarn = [...skript.slice(0, i).reverse(), ...skript.slice(i + 1)].filter((x) => x.typ === 'anime');
+      kraft = s.figur ? anime.get(s.figur)!.ebenen : nachbarn.map((x) => anime.get(x.datei)!.ebenen).find(Boolean);
+      if (!kraft) warne(`Szene ${s.nr}: keine freigestellte Figur für das Power-up${s.figur ? ' in "figur"' : ''} – die Aura läuft ohne Figur.`);
+    }
+    // Sparkles: auf sauberen Flaechen (jedes Nachher-Foto) und wo das Skript "glanz" verlangt
+    let glanzpunkte: Punkt[] = [];
+    if (s.phase === 'nachher' || s.effekte.includes('glanz')) glanzpunkte = await findeGlanzpunkte(m);
     szenen.push({
       typ: s.typ,
-      look: s.typ === 'ki' ? 'ki' : (s.phase as 'vorher' | 'nachher'),
-      medium: await medium(s.datei, s.ab),
-      paar: s.paar ? await medium(s.paar) : undefined,
+      look: s.typ === 'anime' ? 'anime' : (s.phase as 'vorher' | 'nachher'),
+      medium: m,
+      ebenen,
+      effekte: s.effekte,
+      schnee: s.schnee,
+      glanzpunkte,
+      paar: s.paar ? await foto(s.paar) : undefined,
+      kraft,
       ort: s.ort,
       zahl: s.zahl,
       ...plan[i],
@@ -93,15 +125,15 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
     info('Musik -18 dB, unter der Stimme geduckt');
   }
 
-  // Intro: 2 KI-Szenen + 1 echtes Vorher-Foto
+  // Intro: 2 Anime-Bilder + 1 echtes Vorher-Foto
   const titel = skript[0].ort;
   const kartenZiel = findeOrt(titel);
   if (!kartenZiel) warne(`"${titel}" kenne ich auf der Karte nicht – es wird ganz München markiert.`);
-  const ki = skript.filter((s, i) => s.typ === 'ki' && skript.findIndex((x) => x.datei === s.datei) === i).slice(0, 2);
-  const foto = skript.find((s) => s.phase === 'vorher') ?? skript.find((s) => s.typ === 'foto');
+  const bilder = skript.filter((s, i) => s.typ === 'anime' && skript.findIndex((x) => x.datei === s.datei) === i).slice(0, 2);
+  const echtes = skript.find((s) => s.phase === 'vorher') ?? skript.find((s) => s.typ === 'foto');
   const kollage: VideoDaten['kollage'] = [];
-  for (const s of ki) kollage.push({medium: await medium(s.datei, s.ab), look: 'ki'});
-  if (foto) kollage.push({medium: await medium(foto.datei, foto.ab), look: foto.phase as 'vorher' | 'nachher'});
+  for (const s of bilder) kollage.push({medium: await medium(s), look: 'anime'});
+  if (echtes) kollage.push({medium: await medium(echtes), look: echtes.phase as 'vorher' | 'nachher'});
 
   const video: VideoDaten = {
     gesamtFrames,

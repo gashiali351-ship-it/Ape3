@@ -1,7 +1,7 @@
 import {AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {EchtLabel, PanelRahmen, panelSchatten} from '../anime/Panel';
 import {FARBEN, SAFE, ZEIT} from '../config';
 import type {Look, Medium} from '../typen';
-import {EchtLabel} from './FotoSzene';
 import {Grading, MediumBild} from './Medium';
 import {Nachtkarte} from './Nachtkarte';
 
@@ -57,16 +57,16 @@ export const Intro: React.FC<{
               width: platz.b,
               height: platz.h,
               transform: `rotate(${platz.dreh + (1 - flug) * platz.dreh * 4}deg) scale(${schweben})`,
-              background: FARBEN.weiss,
-              boxShadow: '0 0 54px rgba(var(--akzent-rgb),0.4), 0 30px 70px rgba(0,0,0,0.7)',
+              boxShadow: panelSchatten(9, 0.4),
             }}
           >
-            <div style={{position: 'absolute', inset: 6, overflow: 'hidden'}}>
+            {/* Kacheln sind kleine Manga-Panels: gleicher Rahmen wie die grossen */}
+            <PanelRahmen steg={4} rahmen={7}>
               <Grading look={look}>
                 <MediumBild medium={medium} frames={dauer} />
               </Grading>
-            </div>
-            {look !== 'ki' ? <EchtLabel art={medium.art} links={14} oben={14} groesse={18} /> : null}
+            </PanelRahmen>
+            {look !== 'anime' ? <EchtLabel art={medium.art} links={-6} oben={-10} groesse={22} /> : null}
           </div>
         );
       })}

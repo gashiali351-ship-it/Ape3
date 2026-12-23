@@ -39,10 +39,11 @@ const bild = async (quelle: string): Promise<Medium> => {
       .toFile(ziel);
     const {width, height} = await sharp(ziel).metadata();
     if (Math.max(width / BREITE, height / HOEHE) < 0.55 || Math.min(width, height) < 600) {
-      warne(`${path.basename(quelle)} ist klein (${width}×${height}) und wird im Vollbild unscharf.`);
+      warne(`${path.basename(quelle)} ist klein (${width}×${height}) und wird im Panel unscharf.`);
     }
   }
-  return {art: 'bild', src: `medien/${name}`};
+  const {width, height} = await sharp(ziel).metadata();
+  return {art: 'bild', src: `medien/${name}`, seite: width / height};
 };
 
 export const videoFrames = async (datei: string) => {
@@ -66,7 +67,7 @@ const clip = async (quelle: string, ab: number): Promise<Medium> => {
   }
   const frames = await videoFrames(ziel);
   if (frames < FPS) warne(`${path.basename(quelle)} ${ab ? `ab Sekunde ${ab} ` : ''}ist kürzer als 1 Sekunde.`);
-  return {art: 'clip', src: `medien/${name}`, frames};
+  return {art: 'clip', src: `medien/${name}`, frames, seite: BREITE / HOEHE};
 };
 
 export const bereiteMedium = async (quelle: string, ab = 0): Promise<Medium> => {
