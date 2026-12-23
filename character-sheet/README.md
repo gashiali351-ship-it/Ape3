@@ -23,4 +23,14 @@ Lettering uses Bangers (SIL Open Font License, see `fonts/OFL.txt`).
     node scenes/render_scene.js /tmp/scene.html scenes/kitchen-munich-night.png 1
 
 `kitchen-munich-night.png` — 9:16, low camera, mop vs. filthy kitchen, Munich winter
-night in the window. Poses are set through `figure_front(arm_l=..., arm_r=..., mid=...)`.
+night in the window. Poses are set through `figure_parts(arm_l=..., arm_r=..., mid=...)`,
+which returns the figure as three layers (two legs, upper body).
+
+How the scene gets its depth:
+
+- the kitchen is projected through one low pinhole camera; counter and fridge run toward
+  the lens, the lamp hangs close above it;
+- the three figure layers sit on tilted planes in that same camera (torso leans back, one
+  leg steps toward the lens), so the near boot is larger than the head;
+- lighting is applied to the assembled figure in screen space (`figFx`): rim light only on
+  edges facing the light, heavy contour on the shadow side, haze on the far wall.

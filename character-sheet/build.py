@@ -364,17 +364,21 @@ def arm(sh=1, upper=8, fore=-4, thumb=True, side_view=False):
     """Arm in shoulder-local coords (pivot 0,0; hangs toward +y).
     sh=+1: shadow on local +x side; -1: on local -x side (for mirrored arm).
     upper: shoulder rotation (deg), fore: elbow rotation relative to upper arm."""
-    # forearm (origin at elbow)
-    fa = [(-18.5, -4), (18, -4), (17.5, 28), (13.5, 68), (11.5, 98), (-11.5, 98), (-14.5, 68), (-20, 28)]
-    fa_sh = [(sh * 4, -6), (sh * 22, -6), (sh * 22, 100), (sh * 3, 100), (sh * 7, 60)]
-    fo = part(P(fa), SKIN, [(P(fa_sh), SKIN_SH),
-                            (P([(-sh * 13, 6), (-sh * 9, 6), (-sh * 8, 44), (-sh * 12, 40)]), SKIN_HL)], sw=4.5)
-    fo += line(PL([(-sh * 2, 4), (-sh * 4, 26)]), sw=1.3)
+    # forearm (origin at elbow): muscle belly near the elbow, tapering to the wrist
+    fa = [(-19, -4), (18.5, -4), (21, 20), (17, 58), (12, 98), (-12, 98), (-15.5, 62), (-23, 24)]
+    fa_sh = [(sh * 3, -6), (sh * 26, -6), (sh * 26, 100), (sh * 1, 100), (sh * 4, 80), (sh * 10, 54),
+             (sh * 5, 30), (sh * 9, 12)]
+    fa_hl = [(-sh * 18.5, 8), (-sh * 13, 5), (-sh * 10, 44), (-sh * 14, 62)]
+    fo = part(P(fa), SKIN, [(P(fa_sh), SKIN_SH), (P(fa_hl), SKIN_HL)], sw=4.5)
+    fo += line(PL([(-sh * 9, 2), (-sh * 3, 24), (sh * 2, 48)]), sw=1.5)      # muscle separation
+    fo += line(PL([(-sh * 16.5, 34), (-sh * 12, 60)]), sw=1.2)
+    fo += line(PL([(sh * 1.5, 76), (sh * 1, 92)]), sw=1.1)                   # wrist tendon
     # fist
     fist = [(-13.5, 94), (13.5, 94), (16.5, 108), (15.5, 124), (8.5, 132.5), (-8.5, 132.5), (-15.5, 124),
             (-16.5, 108)]
-    fist_sh = [(sh * 3, 92), (sh * 20, 92), (sh * 20, 136), (sh * 2, 136), (sh * 6, 112)]
-    fi = part(P(fist), SKIN, [(P(fist_sh), SKIN_SH)], sw=4.5)
+    fist_sh = [(sh * 2, 92), (sh * 20, 92), (sh * 20, 136), (sh * 0, 136), (sh * 5, 122), (sh * 1, 110)]
+    fist_hl = [(-sh * 13, 100), (-sh * 8, 99), (-sh * 9, 113), (-sh * 13.5, 112)]
+    fi = part(P(fist), SKIN, [(P(fist_sh), SKIN_SH), (P(fist_hl), SKIN_HL)], sw=4.5)
     for kx in (-8, -1.5, 5):
         fi += line(PL([(kx, 119), (kx + .3, 131.5)]), sw=1.5)
     fi += line(PL([(-13, 116.5), (12, 117)]), sw=1.4)
@@ -389,15 +393,21 @@ def arm(sh=1, upper=8, fore=-4, thumb=True, side_view=False):
     if side_view:
         ua = [(-26, 4), (-18, -11), (-4, -15), (10, -14), (22, -4), (26, 38), (21.5, 90), (20, 124),
               (-20, 124), (-21.5, 90), (-27, 38)]
-    ua_sh = [(sh * 6, -22), (sh * 30, -22), (sh * 30, 130), (sh * 4, 130), (sh * 9, 70), (sh * 12, 30)]
-    ua_hl = [(-sh * 23, 10), (-sh * 15, -6), (-sh * 7, -8), (-sh * 16, 12), (-sh * 20, 48), (-sh * 25, 44)]
-    up = part(P(ua), NAVY, [(P(ua_sh), NAVY_SH), (P(ua_hl), NAVY_HL)], sw=4.5)
+    # form shadow with a broken edge (deltoid / biceps), shadow under the deltoid, elbow fold
+    ua_sh = [(sh * 2, -24), (sh * 32, -24), (sh * 32, 134), (-sh * 3, 134), (sh * 5, 102), (sh * 12, 76),
+             (sh * 4, 56), (sh * 13, 36), (sh * 8, 8)]
+    ua_dl = [(-sh * 31, 38), (-sh * 10, 47), (sh * 6, 41), (-sh * 9, 56), (-sh * 28, 50)]
+    ua_fd = [(-sh * 22, 86), (sh * 0, 96), (-sh * 14, 103)]
+    ua_hl = [(-sh * 25, 12), (-sh * 18, -4), (-sh * 6, -10), (-sh * 12, 6), (-sh * 17, 30), (-sh * 27, 34)]
+    ua_h2 = [(-sh * 20, 60), (-sh * 15, 58), (-sh * 14, 80), (-sh * 19, 82)]
+    up = part(P(ua), NAVY, [(P(ua_sh), NAVY_SH), (P(ua_dl), NAVY_SH), (P(ua_fd), NAVY_SH),
+                            (P(ua_hl), NAVY_HL), (P(ua_h2), NAVY_HL)], sw=4.5)
     up += line(PL([(-sh * 4, 84), (sh * 12, 96)]), sw=1.5)
-    up += line(PL([(-sh * 16, 96), (-sh * 2, 104)]), sw=1.5)
+    up += line(PL([(-sh * 29, 38), (-sh * 10, 47), (sh * 4, 42)]), sw=1.4)
     # rolled cuff
     cuff = [(-23.5, 106), (23.5, 106), (24.5, 132), (-24.5, 132)]
-    up += part(P(cuff), NAVY, [(P([(sh * 5, 104), (sh * 28, 104), (sh * 28, 134), (sh * 3, 134)]), NAVY_SH),
-                               (P([(-sh * 20, 109), (-sh * 8, 109), (-sh * 8, 113), (-sh * 20, 113)]), NAVY_HL)],
+    up += part(P(cuff), NAVY, [(P([(sh * 4, 104), (sh * 28, 104), (sh * 28, 134), (sh * 1, 134), (sh * 6, 120)]), NAVY_SH),
+                               (P([(-sh * 21, 109), (-sh * 7, 109), (-sh * 7, 114), (-sh * 21, 114)]), NAVY_HL)],
                sw=4.2)
     up += line(PL([(-23.5, 119.5), (24, 119.5)]), sw=1.6)
     return g(g(fo, f"translate(0,124) rotate({fore})") + up, f"rotate({upper})")
@@ -407,18 +417,28 @@ def leg(sh_outer=False, pocket=False, back=False):
     """Viewer-left leg in body coords (mirror for the other one)."""
     L = [(-76, 338), (-80, 420), (-76, 520), (-74, 600), (-69, 664), (-62, 692), (-16, 692), (-11, 664),
          (-10, 600), (-12, 520), (-5, 430), (-1.5, 392), (-1.5, 338)]
+    # cylinder shading: form shadow with a zig-zag edge (cloth breaking at knee and ankle)
     if sh_outer:
-        shade = [(-80, 338), (-80, 700), (-44, 700), (-50, 600), (-53, 520), (-57, 420), (-55, 338)]
+        shade = [(-84, 338), (-84, 700), (-38, 700), (-45, 656), (-55, 618), (-46, 572), (-58, 532),
+                 (-47, 502), (-60, 444), (-53, 338)]
+        lights = [[(-13, 404), (-7, 440), (-15, 500), (-23, 498), (-18, 440)],
+                  [(-34, 506), (-18, 502), (-17, 536), (-30, 540), (-38, 516)],
+                  [(-15, 560), (-13, 636), (-21, 646), (-23, 560)]]
     else:
-        shade = [(-27, 380), (2, 380), (2, 700), (-33, 700), (-30, 600), (-28, 520), (-22, 440)]
-    knee_hl = [(-62, 508), (-40, 502), (-36, 512), (-44, 540), (-60, 536)] if not sh_outer else \
-        [(-34, 508), (-18, 504), (-17, 536), (-30, 540), (-38, 516)]
-    o = part(P(L), NAVY, [(P(shade), NAVY_SH), (P(knee_hl), NAVY_HL)], sw=4.5)
-    o += line(PL([(-70, 516), (-52, 525)]), sw=1.6)
-    o += line(PL([(-15, 518), (-32, 527)]), sw=1.6)
-    o += line(PL([(-68, 648), (-46, 664)]), sw=1.6)
-    o += line(PL([(-14, 644), (-34, 660)]), sw=1.6)
-    o += line(PL([(-64, 672), (-50, 680)]), sw=1.4)
+        shade = [(-24, 380), (2, 380), (2, 700), (-40, 700), (-32, 656), (-22, 618), (-32, 572), (-20, 532),
+                 (-34, 502), (-22, 444)]
+        lights = [[(-68, 368), (-58, 364), (-53, 468), (-59, 500), (-68, 474)],
+                  [(-62, 508), (-40, 502), (-36, 512), (-44, 540), (-60, 536)],
+                  [(-64, 560), (-56, 556), (-52, 636), (-60, 646)]]
+    folds = [[(-74, 510), (-46, 523), (-63, 535)], [(-12, 512), (-37, 525), (-20, 536)],
+             [(-71, 640), (-44, 661), (-65, 670)], [(-11, 636), (-37, 655), (-16, 666)]]
+    o = part(P(L), NAVY, [(P(shade), NAVY_SH)] + [(P(f), NAVY_SH) for f in folds]
+             + [(P(h), NAVY_HL) for h in lights], sw=4.5)
+    o += line(PL([(-73, 511), (-47, 523)]), sw=1.6)
+    o += line(PL([(-13, 513), (-36, 525)]), sw=1.6)
+    o += line(PL([(-70, 641), (-45, 661)]), sw=1.6)
+    o += line(PL([(-12, 637), (-36, 655)]), sw=1.6)
+    o += line(PL([(-64, 674), (-50, 682)]), sw=1.4)
     if pocket:
         pk = [(-77.5, 444), (-50, 444), (-49, 496), (-75, 496)]
         o += part(P(pk), NAVY, [(P([(-58, 440), (-44, 440), (-44, 500), (-56, 500)]), NAVY_SH)], sw=2.6)
@@ -454,12 +474,20 @@ def torso_front():
     T = [(-22, 122), (-60, 131), (-99, 146), (-97, 190), (-85, 250), (-71, 300), (-69, 314), (69, 314),
          (71, 300), (85, 250), (97, 190), (99, 146), (60, 131), (22, 122)]
     shades = [
-        (P([(58, 128), (102, 144), (100, 192), (86, 252), (72, 302), (70, 318), (38, 318), (51, 292),
-            (61, 250), (70, 200), (66, 160)]), NAVY_SH),
-        (P([(-64, 224), (-32, 235), (-7, 228), (-7, 236), (-32, 243), (-58, 236)]), NAVY_SH),
-        (P([(7, 228), (32, 235), (52, 229), (50, 238), (32, 243), (7, 236)]), NAVY_SH),
+        # form shadow away from the light; its edge follows pec, ribs and waist
+        (P([(58, 128), (102, 144), (100, 192), (86, 252), (72, 302), (70, 318), (28, 318), (40, 298), (52, 272),
+            (46, 250), (62, 238), (72, 214), (63, 192), (70, 162)]), NAVY_SH),
+        ("M -78,212 Q -52,241 -8,229 L -8,243 Q -48,256 -80,227 Z", NAVY_SH),      # under the pecs
+        ("M 8,229 Q 40,241 62,222 L 60,239 Q 38,254 8,243 Z", NAVY_SH),
+        (P([(7, 166), (15, 172), (13, 313), (7, 313)]), NAVY_SH),                    # zipper trough
+        (P([(-33, 168), (-1, 161), (-4, 174), (-30, 182)]), NAVY_SH),                # collar cast shadow
+        (P([(1, 161), (33, 168), (30, 182), (4, 174)]), NAVY_SH),
+        (P([(-67, 302), (-34, 285), (-42, 309)]), NAVY_SH),                          # cloth bunching at the belt
+        (P([(-27, 313), (-6, 293), (-9, 313)]), NAVY_SH),
+        (P([(-100, 188), (-88, 190), (-80, 246), (-88, 254)]), NAVY_SH),             # arm cast shadow
         (P([(-92, 150), (-62, 137), (-42, 142), (-70, 160), (-80, 196), (-92, 184)]), NAVY_HL),
-        (P([(-58, 262), (-50, 262), (-44, 300), (-52, 300)]), NAVY_HL),
+        (P([(-58, 258), (-50, 258), (-43, 300), (-52, 300)]), NAVY_HL),
+        (P([(16, 180), (34, 175), (38, 184), (18, 190)]), NAVY_HL),
     ]
     o += part(P(T), NAVY, shades, sw=4.5)
     # zipper placket
@@ -492,12 +520,17 @@ def torso_back():
     T = [(-22, 122), (-60, 131), (-99, 146), (-97, 190), (-85, 250), (-71, 300), (-69, 314), (69, 314),
          (71, 300), (85, 250), (97, 190), (99, 146), (60, 131), (22, 122)]
     shades = [
-        (P([(58, 128), (102, 144), (100, 192), (86, 252), (72, 302), (70, 318), (38, 318), (51, 292),
-            (61, 250), (70, 200), (66, 160)]), NAVY_SH),
+        (P([(58, 128), (102, 144), (100, 192), (86, 252), (72, 302), (70, 318), (28, 318), (40, 298), (52, 272),
+            (46, 250), (58, 232), (64, 206), (58, 188), (70, 162)]), NAVY_SH),
         (P([(-92, 150), (-62, 137), (-42, 142), (-70, 160), (-80, 196), (-92, 184)]), NAVY_HL),
-        (P([(-52, 176), (-8, 184), (-8, 192), (-48, 186)]), NAVY_SH),
-        (P([(8, 184), (52, 176), (50, 186), (8, 192)]), NAVY_SH),
-        (P([(-6, 196), (0, 196), (0, 312), (-10, 312)]), NAVY_SH),
+        ("M -74,196 Q -44,204 -30,252 Q -50,238 -76,236 Z", NAVY_SH),               # shoulder blade
+        ("M 30,252 Q 40,212 60,200 L 58,236 Q 44,238 30,252 Z", NAVY_SH),
+        (P([(-52, 176), (-8, 184), (-8, 193), (-48, 187)]), NAVY_SH),
+        (P([(8, 184), (52, 176), (50, 187), (8, 193)]), NAVY_SH),
+        (P([(-7, 196), (0, 196), (0, 312), (-11, 312)]), NAVY_SH),                   # spine
+        (P([(-67, 302), (-34, 285), (-42, 309)]), NAVY_SH),
+        (P([(-100, 188), (-88, 190), (-80, 246), (-88, 254)]), NAVY_SH),
+        (P([(-58, 250), (-50, 250), (-44, 292), (-53, 292)]), NAVY_HL),
     ]
     o += part(P(T), NAVY, shades, sw=4.5)
     o += line("M -96,170 Q 0,190 96,170", sw=2.0)            # yoke seam
@@ -548,10 +581,16 @@ def pelvis(back=False):
 
 def neck(back=False):
     n = [(-18, 96), (18, 96), (21, 134), (-21, 134)]
-    sh = [(P([(-22, 94), (24, 94), (24, 138), (6, 138), (10, 118), (-6, 112), (-22, 106)]), SKIN_SH)]
+    sh = [(P([(-22, 94), (24, 94), (24, 138), (4, 138), (7, 124), (-9, 117), (-22, 113)]), SKIN_SH)]
     if back:
         sh = [(P([(4, 94), (24, 94), (24, 138), (2, 138)]), SKIN_SH)]
-    return part(P(n), SKIN, sh, sw=4.2)
+    o = part(P(n), SKIN, sh, sw=4.2)
+    if back:
+        o += line(PL([(0, 104), (0, 131)]), sw=1.2)
+    else:                                   # neck muscles running to the pit of the throat
+        o += line(PL([(-15, 101), (-5, 131)]), sw=1.4)
+        o += line(PL([(15, 101), (5, 131)]), sw=1.4)
+    return o
 
 
 # --------------------------------------------------------------------------
@@ -562,10 +601,15 @@ ANK = (-39, 690)
 SHO = (-92, 157)
 
 
-def figure_front(expr="neutral", back=False, powered=False, spread=0, arm_up=8, arm_fore=-4,
+def figure_parts(expr="neutral", back=False, powered=False, spread=0, arm_up=8, arm_fore=-4,
                  arm_l=None, arm_r=None, mid=""):
-    """Front / back figure. Feet on y=760 when spread=0."""
-    o = ""
+    """The front / back figure as three layers: leg_l, leg_r (viewer-left / -right) and upper.
+    Feet stand on y=760. arm_l / arm_r: optional (upper, fore, thumb) per arm.
+    mid: extra artwork (e.g. a prop) drawn behind the arms, in front of the body."""
+    drop = (760 - HIP[1]) * (1 - math.cos(math.radians(spread)))
+
+    def wrap(c):
+        return g(c, f"translate(0,{drop:.1f})")
 
     def one_leg(mirrored):
         # which leg carries the cargo pocket: HIS right thigh.
@@ -576,14 +620,10 @@ def figure_front(expr="neutral", back=False, powered=False, spread=0, arm_up=8, 
         inner = g(lg + bt, f"rotate({spread} {HIP[0]} {HIP[1]})")
         return g(inner, "scale(-1,1)") if mirrored else inner
 
-    o += one_leg(False) + one_leg(True)
-    o += pelvis(back)
+    o = pelvis(back)
     o += neck(back)
     o += torso_back() if back else torso_front()
     o += belt(back)
-    # arms
-    # arm_l / arm_r: optional (upper, fore, thumb) for the viewer-left / viewer-right arm.
-    # mid: extra artwork (e.g. a prop) drawn behind the arms, in front of the body.
     lu, lf, lt = arm_l or (arm_up, arm_fore, not back)
     ru, rf, rt = arm_r or (arm_up, arm_fore, not back)
     o += mid
@@ -592,8 +632,13 @@ def figure_front(expr="neutral", back=False, powered=False, spread=0, arm_up=8, 
            f"translate({-SHO[0]},{SHO[1]}) scale(-1,1)")
     hd = head_back() if back else head_front(expr, powered)
     o += g(hd, f"translate(0,110) scale({HEAD_S}) translate(0,-110)")
-    drop = (760 - HIP[1]) * (1 - math.cos(math.radians(spread)))
-    return g(o, f"translate(0,{drop:.1f})")
+    return {"leg_l": wrap(one_leg(False)), "leg_r": wrap(one_leg(True)), "upper": wrap(o), "drop": drop}
+
+
+def figure_front(**kw):
+    """Front / back figure in one piece (see figure_parts for the arguments)."""
+    p = figure_parts(**kw)
+    return p["leg_l"] + p["leg_r"] + p["upper"]
 
 
 def figure_side():
@@ -894,7 +939,7 @@ def build(font_b64=None):
         o.append(f'<line x1="90" y1="{gy}" x2="1990" y2="{gy}" stroke="#C3C8D4" stroke-width="2.5" stroke-dasharray="14 10"/>')
         o.append(small(96, gy - 9, name, size=20, fill="#8A90A2"))
     o.append(f'<line x1="90" y1="{ground}" x2="1990" y2="{ground}" stroke="{INK}" stroke-width="5"/>')
-    o.append(inked(figure_front("neutral", spread=2.5), f"translate({xs['front']},{top}) scale({S})"))
+    o.append(inked(figure_front(expr="neutral", spread=2.5), f"translate({xs['front']},{top}) scale({S})"))
     o.append(inked(figure_side(), f"translate({xs['side']},{top}) scale({S})"))
     o.append(inked(figure_front(back=True, spread=2.5), f"translate({xs['back']},{top}) scale({S})"))
     for key, name in (("front", "FRONT"), ("side", "SIDE"), ("back", "BACK")):
@@ -906,7 +951,7 @@ def build(font_b64=None):
     cid = uid()
     o.append(f'<clipPath id="{cid}"><rect x="2064" y="230" width="1254" height="1084"/></clipPath>')
     pw = g(aura_back(), f"translate({px},{top + 30}) scale({S})", 'filter="url(#wob)"')
-    pw += inked(figure_front("shout", powered=True, spread=13, arm_up=30, arm_fore=-42),
+    pw += inked(figure_front(expr="shout", powered=True, spread=13, arm_up=30, arm_fore=-42),
                 f"translate({px},{top + 30}) scale({S})", glow=True)
     pw += g(aura_front(), f"translate({px},{top + 30}) scale({S})")
     o.append(f'<g clip-path="url(#{cid})">{focus_lines(px, 760, 520, 1100, 70, 2, color="#D5F0FF", wmax=14)}{pw}</g>')

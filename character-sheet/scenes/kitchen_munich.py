@@ -2,9 +2,12 @@
 """Scene 01 -- Munich, winter night: mop vs. filthy kitchen, low camera, 9:16.
 
 The character comes straight from ../build.py (same parts, same palette).
-The low camera angle is a real perspective projection: the kitchen is drawn
-through a pinhole camera and the locked figure is mapped into the same camera
-with a homography, so the face and uniform stay the model-sheet originals.
+Depth is real perspective, not a flat backdrop: the kitchen is drawn through a
+low pinhole camera, and the locked figure is placed in the same camera on three
+tilted planes (upper body leaning back, one leg stepping toward the lens), so
+the near boot looms and the head recedes while face and uniform stay the
+model-sheet originals. Rim light, night grade and ink contour are applied to
+the assembled figure in screen space.
 """
 import math
 import random
@@ -20,7 +23,7 @@ P, PL, part, line, g = B.P, B.PL, B.part, B.line, B.g
 CW, CH = 1440, 2560
 # ---- camera -----------------------------------------------------------------
 F = 1500.0
-CX, CY = 720.0, 1260.0
+CX, CY = 720.0, 1190.0
 HC = 0.38                      # camera height (m) -- near the floor
 PITCH = math.radians(19)       # looking up
 ROLL = math.radians(-3.0)      # slight dutch angle
@@ -30,8 +33,12 @@ ROLL_DEG = math.degrees(ROLL)
 
 # ---- figure placement ---------------------------------------------------------
 FZ = 1.5                       # distance of the figure plane (m)
-FX0 = 0.12                     # figure centre X (m)
+FX0 = 0.10                     # figure centre X (m)
 FS = 1.86 / 784.0              # metres per figure unit
+SPREAD = 10                    # stance
+T_UP, T_FRONT, T_BACK = 0.10, 0.27, -0.08   # plane tilts: torso leans back, his left leg steps to the lens
+DROP = (760 - B.HIP[1]) * (1 - math.cos(math.radians(SPREAD)))
+Y_HIP = FS * (760 - (B.HIP[1] + DROP))
 
 INK2 = "#04060F"
 C_CEIL, C_WALL, C_WALL_LO, C_TILE = "#0A1028", "#1A2962", "#152255", "#2E4692"
@@ -385,22 +392,27 @@ def window_scene(moon_xy):
 # ---------------------------------------------------------------------------
 # KITCHEN
 # ---------------------------------------------------------------------------
-def slime_band(x0, x1, Y, Z, seed, base=0.035, maxlen=0.42, n=7):
+def slime_band(x0, x1, Y, Z, seed, base=0.035, maxlen=0.42, n=7, along="x"):
+    """Slime hanging from an edge. along="x": edge runs in X at depth Z; along="z": edge runs in Z at X=Z-arg."""
     rnd = random.Random(seed)
     bumps = [(rnd.uniform(x0 + 0.04, x1 - 0.04), rnd.uniform(0.10, maxlen), rnd.uniform(0.016, 0.03)) for _ in range(n)]
     steps = int((x1 - x0) / 0.008)
     top, bot = [], []
+
+    def pt(a, y):
+        return (a, y, Z) if along == "x" else (Z, y, a)
+
     for i in range(steps + 1):
         x = x0 + (x1 - x0) * i / steps
         L = base + 0.012 * math.sin(x * 23)
         for bx, bl, bw in bumps:
             L = max(L, bl * math.exp(-((x - bx) / bw) ** 2 * 0.9) * (1.0 if abs(x - bx) < bw * 2.2 else 0))
         edge = min(1.0, (x - x0) / 0.04, (x1 - x) / 0.04)
-        top.append((x, Y + 0.012, Z))
-        bot.append((x, Y - L * max(0.15, edge), Z))
+        top.append(pt(x, Y + 0.012))
+        bot.append(pt(x, Y - L * max(0.15, edge)))
     o = poly3(top + bot[::-1], SLIME, sw=3.5)
     for bx, bl, bw in bumps:                       # highlights on the drips
-        o += line3([(bx - bw * 0.35, Y - bl * 0.35, Z), (bx - bw * 0.4, Y - bl * 0.82, Z)], sw=3.2, stroke=SLIME_HL)
+        o += line3([pt(bx - bw * 0.35, Y - bl * 0.35), pt(bx - bw * 0.4, Y - bl * 0.82)], sw=3.2, stroke=SLIME_HL)
     return o
 
 
@@ -442,6 +454,8 @@ def background(moon_xy, focus):
             r = 1 + rnd.uniform(-0.25, 0.25)
             pts.append((x + w * r * math.cos(a), y + h * r * math.sin(a) * (0.55 if math.sin(a) > 0 else 1.2), 3.4))
         o += poly3(pts, "#0B1232", sw=0, extra='opacity="0.6"')
+    # night haze: the far wall sits behind a veil of moonlit air (atmospheric perspective)
+    o += f'<rect width="{CW}" height="{CH}" fill="#3E86F0" opacity="0.17"/>'
     # ---- window ---------------------------------------------------------------
     wq = [(WIN["x0"], WIN["y0"], WIN["z"]), (WIN["x1"], WIN["y0"], WIN["z"]), (WIN["x1"], WIN["y1"], WIN["z"]), (WIN["x0"], WIN["y1"], WIN["z"])]
     o += f'<clipPath id="winclip"><path d="{P([pr(*p) for p in wq])}"/></clipPath>'
@@ -460,23 +474,6 @@ def background(moon_xy, focus):
     o += poly3([(-1.34, 1.15, 3.18), (1.34, 1.15, 3.18), (1.34, 1.15, 3.4), (-1.34, 1.15, 3.4)], "#060A20", sw=4)
     o += poly3([(-1.34, 1.15, 3.18), (1.34, 1.15, 3.18), (1.34, 1.25, 3.18), (-1.34, 1.25, 3.18)], "#1B2C68", sw=4)
     o += line3([(-1.32, 1.245, 3.18), (1.32, 1.245, 3.18)], sw=3, stroke=C_EDGE)
-    # ---- wall shelf (left) + utensil rail (right) ---------------------------------
-    o += poly3([(-2.3, 2.30, 3.08), (-1.36, 2.30, 3.08), (-1.36, 2.30, 3.4), (-2.3, 2.30, 3.4)], "#060A20", sw=4)
-    o += poly3([(-2.3, 2.30, 3.08), (-1.36, 2.30, 3.08), (-1.36, 2.37, 3.08), (-2.3, 2.37, 3.08)], C_CNT_HL, sw=4)
-    o += at(-1.55, 2.37, 3.14, pot(26, 20, seed=4, boil=False))
-    o += at(-1.52, 2.37, 3.14, g(bottle(26, 8), "translate(-24,0)"))
-    o += slime_band(-1.75, -1.38, 2.30, 3.08, seed=31, base=0.02, maxlen=0.26, n=3)
-    o += line3([(1.34, 2.52, 3.36), (2.3, 2.52, 3.36)], sw=7, stroke="#080E2A")
-    o += line3([(1.34, 2.535, 3.36), (2.3, 2.535, 3.36)], sw=2, stroke=FR_HL)
-    for x, kind in ((1.42, "ladle"), (1.52, "cleaver"), (1.63, "spatula"), (1.72, "whisk")):
-        o += at(x, 2.51, 3.34, utensil(kind))
-    # hanging lamp (dead bulb)
-    o += line3([(0.95, CEIL, 2.6), (0.95, 4.02, 2.6)], sw=4)
-    o += at(0.95, 4.02, 2.6, shp(P([(-6, 0), (6, 0), (24, 22), (-24, 22)]), "#0B1230", 1.0)
-            + shp(P([(-24, 22), (24, 22), (22, 26), (-22, 26)]), C_CNT_HL, 0.9)
-            + f'<circle cx="0" cy="29" r="6.5" fill="#22346F" stroke="{INK2}" stroke-width="0.9"/>'
-            + shp(PL([(-20, 14), (-10, 3)]), "none", 0.9, stroke=C_EDGE))
-
     # ---- back counter -----------------------------------------------------------
     ZF = 2.85
     o += poly3([(-5, 0, ZF), (5, 0, ZF), (5, 0.9, ZF), (-5, 0.9, ZF)], C_CNT, sw=0)
@@ -507,59 +504,114 @@ def background(moon_xy, focus):
     o += line3([(-5, 0.922, ZF - 0.04), (5, 0.922, ZF - 0.04)], sw=3, stroke=C_EDGE)
     # things piled on the counter
     ZI = 2.93
-    o += at(-1.47, 0.93, ZI, plate_stack(17, seed=11, lean=0.55, topper="cup"))
-    o += at(-1.02, 0.93, ZI, pot(36, 25, seed=2, boil=True))
-    o += at(-0.60, 0.93, ZI, plate_stack(8, seed=17, lean=-0.5, topper="pan"))
+    o += at(-0.64, 0.93, ZI, plate_stack(9, seed=17, lean=-0.5, topper="pan"))
     o += at(-0.30, 0.93, ZI, bottle(31, 8.5))
     o += at(0.74, 0.93, ZI, pot(40, 27, seed=9, boil=True))
-    o += at(1.13, 0.93, ZI, bottle(33, 9, "#17406E") + g(bottle(24, 8), "translate(11,0)"))
-    o += at(1.44, 0.93, ZI, plate_stack(15, seed=23, lean=-0.45, topper="cup"))
     # slime running over the counter edge
-    o += slime_band(-1.85, -0.52, 0.90, ZF - 0.042, seed=3, n=8)
-    o += slime_band(0.40, 1.66, 0.90, ZF - 0.042, seed=8, n=8, maxlen=0.5)
+    o += slime_band(-0.90, -0.10, 0.90, ZF - 0.042, seed=3, n=6)
+    o += slime_band(0.34, 0.92, 0.90, ZF - 0.042, seed=8, n=5, maxlen=0.5)
 
+    # lighter veil over the back counter so the legs read against it
+    o += poly3([(-5, 0, ZF - 0.05), (5, 0, ZF - 0.05), (5, 1.75, ZF - 0.05), (-5, 1.75, ZF - 0.05)], "#3E86F0", sw=0, extra='opacity="0.13"')
     # ---- floor --------------------------------------------------------------------
-    ZN = 0.93
+    ZN = 0.24
     o += poly3([(-6, 0, ZF), (6, 0, ZF), (6, 0, ZN), (-6, 0, ZN)], C_FLA, sw=0)
     T = 0.42
     for i in range(-9, 9):
-        for j in range(0, 6):
+        for j in range(0, 7):
             if (i + j) % 2 == 0:
                 z0, z1 = ZF - j * T, max(ZN, ZF - (j + 1) * T)
                 if z0 <= ZN:
                     continue
                 o += poly3([(i * T, 0, z0), ((i + 1) * T, 0, z0), ((i + 1) * T, 0, z1), (i * T, 0, z1)], C_FLB, sw=0)
     for i in range(-9, 10):
-        o += line3([(i * T, 0, ZF), (i * T, 0, ZN)], sw=2.6, stroke="#1B2B63")
-    for j in range(0, 6):
+        o += line3([(i * T, 0, ZF), (i * T, 0, ZN)], sw=3.5, stroke="#3655B0")
+    for j in range(0, 7):
         z = ZF - j * T
         if z > ZN:
-            o += line3([(-6, 0, z), (6, 0, z)], sw=2.6, stroke="#1B2B63")
+            o += line3([(-6, 0, z), (6, 0, z)], sw=3.5, stroke="#3655B0")
     # moonlight pool from the window
     o += poly3([(-1.15, 0, ZF), (1.15, 0, ZF), (2.3, 0, ZN), (-2.3, 0, ZN)], "url(#gPool)", sw=0)
     for x in (-0.4, 0.4):                           # mullion shadows
         o += poly3([(x - 0.03, 0, ZF), (x + 0.03, 0, ZF), (x * 2 + 0.07, 0, ZN), (x * 2 - 0.07, 0, ZN)], "#060A22", sw=0, extra='opacity="0.55"')
     o += line3([(-6, 0, ZF), (6, 0, ZF)], sw=6)
     # filth on the floor
-    o += floor_blob(-0.95, 2.45, 0.42, 0.20, 2, SLIME)
-    o += floor_blob(-1.0, 2.47, 0.16, 0.06, 4, SLIME_HL, sw=0, extra='opacity="0.8"')
-    o += floor_blob(1.02, 2.52, 0.36, 0.17, 6, SLIME)
-    o += floor_blob(1.08, 2.55, 0.12, 0.045, 7, SLIME_HL, sw=0, extra='opacity="0.8"')
-    o += floor_blob(0.78, 1.28, 0.30, 0.13, 9, GRIME, sw=3)
-    o += floor_blob(-0.62, 1.12, 0.34, 0.11, 12, SLIME_SH, sw=3)
-    o += floor_blob(-0.66, 1.13, 0.12, 0.035, 13, SLIME, sw=0)
-    # trash bags + mop bucket
-    o += at(-0.98, 0, 2.62, trash_bag(3), k=1.0)
-    o += at(-0.52, 0, 2.70, g(trash_bag(5), "scale(-0.8,0.8)"))
-    o += at(0.80, 0, 2.12, bucket(), k=1.0)
-    o += at(0.72, 0, 1.22, shp(P([(-8, 0), (8, 0), (10, -7), (6, -15), (-7, -14), (-10, -7)]), STEEL, 0.8) + shp(PL([(-8, -7), (9, -8)]), 'none', 0.7, stroke=STEEL_HL), rot=18)
+    o += floor_blob(-0.50, 2.45, 0.36, 0.17, 2, SLIME)
+    o += floor_blob(-0.54, 2.47, 0.13, 0.05, 4, SLIME_HL, sw=0, extra='opacity="0.8"')
+    o += floor_blob(0.55, 2.55, 0.30, 0.14, 6, SLIME)
+    o += floor_blob(0.60, 2.57, 0.10, 0.04, 7, SLIME_HL, sw=0, extra='opacity="0.8"')
+    o += floor_blob(-0.16, 1.08, 0.26, 0.085, 12, SLIME_SH, sw=3)
+    o += floor_blob(-0.19, 1.09, 0.10, 0.03, 13, SLIME, sw=0)
+    # trash bags in front of the back counter
+    o += at(-0.60, 0, 2.62, g(trash_bag(3), "scale(0.9)"))
+    o += at(-0.24, 0, 2.70, g(trash_bag(5), "scale(-0.72,0.72)"))
+
+    # ---- LEFT: counter + wall cabinets running toward the camera ---------------------------------
+    LX, Z0, Z1 = -0.92, 1.95, ZF
+    o += at(LX - 0.10, 0.93, 2.56, plate_stack(15, seed=11, lean=0.5, topper="cup"))
+    o += at(LX - 0.12, 0.93, 2.16, pot(36, 25, seed=2, boil=True))
+    o += poly3([(LX, 0, Z0), (LX, 0, Z1), (LX, 0.9, Z1), (LX, 0.9, Z0)], C_CNT, sw=5)                 # side face
+    o += poly3([(LX, 0, Z0), (LX, 0, Z1), (LX, 0.12, Z1), (LX, 0.12, Z0)], "#050818", sw=0)
+    for za, zb in ((1.99, 2.40), (2.44, 2.82)):
+        o += poly3([(LX, 0.17, za), (LX, 0.17, zb), (LX, 0.80, zb), (LX, 0.80, za)], C_CNT_SH, sw=3.5)
+        o += poly3([(LX, 0.60, za + 0.03), (LX, 0.77, za + 0.03), (LX, 0.77, za + 0.16)], C_CNT_HL, sw=0)
+        o += line3([(LX, 0.44, zb - 0.06), (LX, 0.58, zb - 0.06)], sw=6, stroke=STEEL_HL)
+    o += poly3([(-3, 0, Z0), (LX, 0, Z0), (LX, 0.9, Z0), (-3, 0.9, Z0)], C_CNT_SH, sw=5)              # front face
+    o += poly3([(LX + 0.03, 0.86, Z0 - 0.03), (LX + 0.03, 0.86, Z1), (LX + 0.03, 0.93, Z1), (LX + 0.03, 0.93, Z0 - 0.03)], C_CNT_HL, sw=4.5)
+    o += poly3([(-3, 0.86, Z0 - 0.03), (LX + 0.03, 0.86, Z0 - 0.03), (LX + 0.03, 0.93, Z0 - 0.03), (-3, 0.93, Z0 - 0.03)], C_CNT, sw=4.5)
+    o += line3([(LX + 0.03, 0.925, Z0 - 0.03), (LX + 0.03, 0.925, Z1)], sw=3, stroke=C_EDGE)
+    o += slime_band(2.02, 2.80, 0.90, LX + 0.032, seed=5, n=6, maxlen=0.46, along="z")
+    # wall cabinets above (we look up at their underside)
+    CX0, CY0, CY1 = -0.98, 1.58, 2.55
+    o += poly3([(-3, CY0, Z0), (CX0, CY0, Z0), (CX0, CY0, Z1), (-3, CY0, Z1)], "#060A20", sw=5)       # underside
+    o += poly3([(CX0, CY0, Z0), (CX0, CY0, Z1), (CX0, CY1, Z1), (CX0, CY1, Z0)], C_CNT, sw=5)         # side face
+    o += poly3([(CX0, CY0, Z0), (CX0, CY0, Z1), (CX0, CY0 + 0.34, Z1), (CX0, CY0 + 0.22, Z0)], C_CNT_SH, sw=0)
+    o += line3([(CX0, CY0, 2.40), (CX0, CY1, 2.40)], sw=4.5)
+    o += poly3([(CX0, CY1 - 0.34, 2.02), (CX0, CY1 - 0.06, 2.02), (CX0, CY1 - 0.06, 2.20)], C_CNT_HL, sw=0)
+    for zz in (2.33, 2.47):
+        o += line3([(CX0, CY0 + 0.12, zz), (CX0, CY0 + 0.30, zz)], sw=6, stroke=STEEL_HL)
+    o += poly3([(-3, CY0, Z0), (CX0, CY0, Z0), (CX0, CY1, Z0), (-3, CY1, Z0)], C_CNT_SH, sw=5)        # front face
+    o += line3([(CX0, CY0, Z0), (CX0, CY1, Z0)], sw=3.5, stroke=C_EDGE)
+    o += line3([(CX0, CY0, Z0), (CX0, CY0, Z1)], sw=3, stroke=C_EDGE)
+    for zz, kind in ((2.18, "ladle"), (2.36, "cleaver"), (2.54, "spatula"), (2.70, "whisk")):
+        o += at(CX0 + 0.02, CY0, zz, utensil(kind))
+    o += slime_band(2.05, 2.5, CY0 + 0.01, CX0 + 0.002, seed=31, base=0.02, maxlen=0.24, n=3, along="z")
+
+    # ---- RIGHT: fridge tower looming over the lens ---------------------------------------------
+    RX, RH = 0.92, 2.28
+    o += at(RX + 0.16, RH, 2.2, pot(38, 30, seed=14, boil=False))
+    o += at(RX + 0.14, RH, 2.62, plate_stack(16, seed=23, lean=-0.6, topper="cup"))
+    o += poly3([(RX, 0, Z0), (RX, 0, Z1), (RX, RH, Z1), (RX, RH, Z0)], STEEL, sw=5)                   # side face (lit by the window)
+    o += poly3([(RX, 0, Z0), (RX, 0, Z1), (RX, 0.95, Z1), (RX, 0.62, Z0)], STEEL_SH, sw=0)
+    o += poly3([(RX, RH - 0.5, Z1 - 0.05), (RX, RH - 0.06, Z1 - 0.05), (RX, RH - 0.06, Z1 - 0.3)], STEEL_HL, sw=0)
+    o += line3([(RX, 1.52, Z0), (RX, 1.52, Z1)], sw=5)                                                # freezer split
+    o += line3([(RX, 1.50, Z0), (RX, 1.50, Z1)], sw=2.5, stroke=STEEL_HL)
+    for ya, yb in ((1.60, 1.98), (0.80, 1.40)):                                                       # handles
+        o += line3([(RX - 0.035, ya, 2.08), (RX - 0.035, yb, 2.08)], sw=13, stroke=INK2)
+        o += line3([(RX - 0.035, ya + 0.02, 2.08), (RX - 0.035, yb - 0.02, 2.08)], sw=5, stroke=STEEL_HL)
+    for (ya, za, w_, h_, col) in ((1.86, 2.40, 0.16, 0.2, "#DCE8FF"), (1.20, 2.52, 0.13, 0.16, SKY_HL), (1.02, 2.28, 0.1, 0.12, "#9FB4E8")):
+        o += poly3([(RX, ya, za), (RX, ya, za + w_), (RX, ya + h_, za + w_), (RX, ya + h_, za)], col, sw=3)   # stuck-on notes
+    o += poly3([(RX, 0, Z0), (3, 0, Z0), (3, RH, Z0), (RX, RH, Z0)], STEEL_SH, sw=5)                  # front face (in shadow)
+    o += line3([(RX, 0, Z0), (RX, RH, Z0)], sw=4, stroke=C_EDGE)                                      # lit corner edge
+    o += slime_band(2.1, 2.8, RH, RX - 0.002, seed=77, base=0.03, maxlen=0.5, n=5, along="z")
+    # mop bucket, half behind his leg
+    o += at(0.60, 0, 2.02, bucket())
     # ---- shadow of the figure (back-lit by the window -> falls toward the camera) ----
     fx = FX0
-    o += poly3([(fx - 0.40, 0, FZ + 0.03), (fx + 0.40, 0, FZ + 0.03), (fx + 0.98, 0, ZN), (fx - 0.98, 0, ZN)], "#03050F", sw=0, extra='opacity="0.62"')
-    o += poly3([(fx - 0.66, 0, FZ + 0.02), (fx - 0.50, 0, FZ + 0.02), (fx - 1.06, 0, ZN), (fx - 1.42, 0, ZN)], "#03050F", sw=0, extra='opacity="0.5"')
+    o += poly3([(fx - 0.40, 0, FZ + 0.12), (fx + 0.10, 0, FZ + 0.12), (fx + 0.48, 0, FZ - 0.2), (fx + 1.0, 0, ZN), (fx - 0.95, 0, ZN)],
+               "#03050F", sw=0, extra='opacity="0.42"')
+    o += poly3([(fx - 0.62, 0, FZ - 0.05), (fx - 0.34, 0, FZ - 0.05), (fx - 0.7, 0, ZN), (fx - 1.3, 0, ZN)], "#03050F", sw=0, extra='opacity="0.34"')
     # ---- light shafts + speed lines ---------------------------------------------------
     o += poly3([(-1.2, 4.3, 3.4), (-0.42, 4.3, 3.4), (-0.9, 0, 1.15), (-2.3, 0, 1.15)], SKYBLUE, sw=0, extra='opacity="0.07"')
     o += poly3([(0.42, 4.3, 3.4), (1.2, 4.3, 3.4), (2.3, 0, 1.15), (0.9, 0, 1.15)], SKYBLUE, sw=0, extra='opacity="0.07"')
+    o += line3([(0.66, CEIL, 1.95), (0.66, 3.22, 1.95)], sw=6)
+    o += at(0.66, 3.22, 1.95, shp(P([(-7, 0), (7, 0), (27, 20), (-27, 20)]), "#101A44", 1.1)
+            + shp(P([(-7, 0), (7, 0), (27, 20), (10, 20)]), "#070B22", 0)
+            + f'<ellipse cx="0" cy="21" rx="27" ry="9.5" fill="#050818" stroke="{INK2}" stroke-width="1.1"/>'
+            + f'<ellipse cx="0" cy="22" rx="19" ry="6" fill="#0D1638"/>'
+            + f'<circle cx="0" cy="25" r="6" fill="#3A5CC0" stroke="{INK2}" stroke-width="1"/>'
+            + f'<circle cx="-2" cy="23" r="2" fill="{SKY_HL}"/>'
+            + shp(PL([(-22, 16), (-10, 3)]), "none", 1.0, stroke=C_EDGE))
     return o
 
 
@@ -582,8 +634,8 @@ def speed_lines(focus, n, r0, r1, seed, colors, wmax=11, op=(0.25, 0.7)):
 # THE MOP (figure units, drawn with the sheet's own ink style)
 # ---------------------------------------------------------------------------
 def mop(gy):
-    xt, yt = -237.0, -92.0
-    xb, yb = -247.0, gy - 60.0
+    xt, yt = -254.0, -92.0
+    xb, yb = -226.0, gy - 60.0
 
     def sx(y):
         return xt + (xb - xt) * (y - yt) / (yb - yt)
@@ -595,7 +647,7 @@ def mop(gy):
     for i in order:                                           # strands, outer ones first
         t = i / (n - 1)
         x0 = xb - 22 + t * 44
-        x1 = xb - 96 + t * 190 + rnd.uniform(-6, 6)
+        x1 = xb - 74 + t * 150 + rnd.uniform(-5, 5)
         y1 = gy + rnd.uniform(-3, 3)
         ym = (yb + 22 + y1) / 2
         bend = (x1 - x0) * 0.25
@@ -625,72 +677,71 @@ def mop(gy):
     return o, (sx(260), 260)
 
 
-RIM_FILTER = f"""<filter id="inkRim" x="-40%" y="-20%" width="180%" height="140%" color-interpolation-filters="sRGB">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/>
-  <feFlood flood-color="{B.INK}"/><feComposite in2="d" operator="in" result="sil"/>
-  <feMerge result="m"><feMergeNode in="sil"/><feMergeNode in="SourceGraphic"/></feMerge>
-  <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4" result="n"/>
+FIG_FX = f"""<filter id="figFx" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+  <feColorMatrix in="SourceGraphic" type="matrix" values="1.03 0 0 0 -0.03  0 1.05 0 0 -0.028  0 0 1.13 0 -0.012  0 0 0 1 0" result="graded"/>
+  <feOffset in="SourceAlpha" dx="12" dy="6" result="offA"/>
+  <feComposite in="SourceAlpha" in2="offA" operator="out" result="bandA"/>
+  <feFlood flood-color="#A9E5FF" result="cA"/><feComposite in="cA" in2="bandA" operator="in" result="rimA"/>
+  <feOffset in="SourceAlpha" dx="4" dy="2" result="offC"/>
+  <feComposite in="SourceAlpha" in2="offC" operator="out" result="bandC"/>
+  <feFlood flood-color="#FFFFFF" result="cC"/><feComposite in="cC" in2="bandC" operator="in" result="rimC"/>
+  <feMerge result="lit"><feMergeNode in="graded"/><feMergeNode in="rimA"/><feMergeNode in="rimC"/></feMerge>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="4.4" result="d"/>
+  <feFlood flood-color="{INK2}" result="ci"/><feComposite in="ci" in2="d" operator="in" result="sil"/>
+  <feMerge result="m"><feMergeNode in="sil"/><feMergeNode in="lit"/></feMerge>
+  <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="4" result="n"/>
   <feDisplacementMap in="m" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="w"/>
-  <feMorphology in="w" operator="dilate" radius="3.2" result="d2"/>
-  <feFlood flood-color="#D8F3FF"/><feComposite in2="d2" operator="in" result="rim"/>
-  <feGaussianBlur in="d2" stdDeviation="13" result="b"/>
-  <feFlood flood-color="{SKYBLUE}"/><feComposite in2="b" operator="in" result="glow"/>
-  <feMerge><feMergeNode in="glow"/><feMergeNode in="glow"/><feMergeNode in="rim"/><feMergeNode in="w"/></feMerge>
+  <feGaussianBlur in="d" stdDeviation="22" result="b"/>
+  <feFlood flood-color="{SKYBLUE}" flood-opacity="0.75" result="cg"/><feComposite in="cg" in2="b" operator="in" result="glow"/>
+  <feMerge><feMergeNode in="glow"/><feMergeNode in="w"/></feMerge>
 </filter>"""
 
 
-# ---------------------------------------------------------------------------
-# COMPOSE
-# ---------------------------------------------------------------------------
+def mul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def plane_matrix(t, rolled=True):
+    """Homography: figure units (u right, v down) on a plane hinged at the hips and tilted by t -> screen."""
+    s, a = FS, 760 * FS
+    zc = FZ + t * (a - Y_HIP)
+    yc0 = CP_ * (a - HC) - SP_ * zc
+    zc0 = SP_ * (a - HC) + CP_ * zc
+    A = [[F * s, 0.0, F * FX0], [0.0, F * s * (CP_ - SP_ * t), -F * yc0], [0.0, -s * (SP_ + CP_ * t), zc0]]
+    Rm = [[CR, -SR, 0.0], [SR, CR, 0.0], [0.0, 0.0, 1.0]] if rolled else [[1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0]]
+    return mul([[1.0, 0.0, CX], [0.0, 1.0, CY], [0.0, 0.0, 1.0]], mul(Rm, A))
+
+
+def to_screen(u, v, t=T_UP, rolled=True):
+    m = plane_matrix(t, rolled)
+    w = m[2][0] * u + m[2][1] * v + m[2][2]
+    return (m[0][0] * u + m[0][1] * v + m[0][2]) / w, (m[1][0] * u + m[1][1] * v + m[1][2]) / w
+
+
 def figure_layer():
-    spread = 12
-    drop = (760 - B.HIP[1]) * (1 - math.cos(math.radians(spread)))
-    mop_svg, _ = mop(760 - drop)
-    fig = B.figure_front("focused", spread=spread, arm_l=(15, 80, False), arm_r=(24, -36, True), mid=mop_svg)
-    VX, VY, VW, VH = -420, -180, 760, 1040
-    K = 3
-    # star bloom (drawn above the ink so it glows over the jacket)
-    sx_, sy_ = 52, 198 + drop
-    bloom = (f'<circle cx="{sx_}" cy="{sy_:.1f}" r="46" fill="url(#gBloom)"/>'
-             + "".join(f'<path d="{P(B.star_pts(x, y, r, r * 0.2, rot=-90, n=4))}" fill="#FFFFFF" stroke="{SKY_DK}" stroke-width="1.4" stroke-linejoin="round"/>'
-                       for x, y, r in ((sx_ + 19, sy_ - 20, 9), (-300, 760 - 42, 13), (-176, 760 - 70, 9), (-262, 650, 7), (-212, -60, 8))))
-    svg = (f'<svg id="fig" xmlns="http://www.w3.org/2000/svg" width="{VW * K}" height="{VH * K}" viewBox="{VX} {VY} {VW} {VH}">'
-           f'{B.svg_defs()}<defs><radialGradient id="gBloom"><stop offset="0" stop-color="#BFEAFF" stop-opacity="0.0"/>'
-           f'<stop offset="0.28" stop-color="{SKYBLUE}" stop-opacity="0.50"/><stop offset="1" stop-color="{SKYBLUE}" stop-opacity="0"/></radialGradient></defs>'
-           f'{RIM_FILTER}<g filter="url(#inkRim)">{fig}</g>{bloom}</svg>')
-    # homography: figure units -> screen (same camera as the kitchen)
-    s = FS
-    A = [[F * s, 0.0, F * FX0],
-         [0.0, F * CP_ * s, -F * (CP_ * (s * 760 - HC) - SP_ * FZ)],
-         [0.0, -SP_ * s, SP_ * (s * 760 - HC) + CP_ * FZ]]
-    Rm = [[CR, -SR, 0.0], [SR, CR, 0.0], [0.0, 0.0, 1.0]]
-    Tm = [[1.0, 0.0, CX], [0.0, 1.0, CY], [0.0, 0.0, 1.0]]
+    mop_svg, _ = mop(760 - DROP)
+    parts = B.figure_parts(expr="focused", spread=SPREAD, arm_l=(15, 80, False), arm_r=(24, -36, True), mid=mop_svg)
+    VX, VY, VW, VH = -400, -170, 720, 990
+    K = 3.5
     Em = [[1.0 / K, 0.0, VX], [0.0, 1.0 / K, VY], [0.0, 0.0, 1.0]]
-
-    def mul(a, b):
-        return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
-
-    H = mul(Tm, mul(Rm, A))
-    M = mul(H, Em)
-    M = [[v / M[2][2] for v in row] for row in M]
-    css = (f"matrix3d({M[0][0]:.8f},{M[1][0]:.8f},0,{M[2][0]:.10f},{M[0][1]:.8f},{M[1][1]:.8f},0,{M[2][1]:.10f},"
-           f"0,0,1,0,{M[0][2]:.6f},{M[1][2]:.6f},0,{M[2][2]:.8f})")
-
-    def to_screen(u, v, rolled=True):
-        m = H if rolled else mul(Tm, A)
-        x = m[0][0] * u + m[0][1] * v + m[0][2]
-        y = m[1][0] * u + m[1][1] * v + m[1][2]
-        w = m[2][0] * u + m[2][1] * v + m[2][2]
-        return x / w, y / w
-
-    return svg, css, to_screen
+    out = ""
+    # back leg (his right), then the leg stepping toward the lens (his left), then everything above the hips
+    for key, t in (("leg_l", T_BACK), ("leg_r", T_FRONT), ("upper", T_UP)):
+        M = mul(plane_matrix(t), Em)
+        M = [[v / M[2][2] for v in row] for row in M]
+        css = (f"matrix3d({M[0][0]:.8f},{M[1][0]:.8f},0,{M[2][0]:.10f},{M[0][1]:.8f},{M[1][1]:.8f},0,{M[2][1]:.10f},"
+               f"0,0,1,0,{M[0][2]:.6f},{M[1][2]:.6f},0,{M[2][2]:.8f})")
+        out += (f'<svg class="figpart" xmlns="http://www.w3.org/2000/svg" width="{VW * K:.0f}" height="{VH * K:.0f}" '
+                f'viewBox="{VX} {VY} {VW} {VH}" style="transform:{css}">{parts[key]}</svg>')
+    return f'<div id="figwrap">{out}</div>'
 
 
 def build_html():
-    fig_svg, css, to_screen = figure_layer()
-    head_unrolled = to_screen(0, 30, rolled=False)
+    fig_svg = figure_layer()
+    head_unrolled = to_screen(0, 30 + DROP, rolled=False)
     moon = (head_unrolled[0] - 26, head_unrolled[1] + 6)
     chest = to_screen(0, 230)
+    star_xy = to_screen(52, 198 + DROP)
     defs = f"""<defs>
 <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#040B33"/><stop offset="0.42" stop-color="#0D2A82"/>
@@ -705,20 +756,23 @@ def build_html():
   <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="12" result="n"/>
   <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+<radialGradient id="gBack" gradientUnits="userSpaceOnUse" cx="{chest[0]:.0f}" cy="{chest[1] + 260:.0f}" r="900"><stop offset="0" stop-color="#7CC4FF" stop-opacity="0.50"/><stop offset="0.55" stop-color="#4A90F0" stop-opacity="0.22"/><stop offset="1" stop-color="#4A90F0" stop-opacity="0"/></radialGradient>
+<radialGradient id="gBloom"><stop offset="0" stop-color="#BFEAFF" stop-opacity="0"/><stop offset="0.28" stop-color="{SKYBLUE}" stop-opacity="0.55"/><stop offset="1" stop-color="{SKYBLUE}" stop-opacity="0"/></radialGradient>
+{FIG_FX}
 </defs>"""
     # ---- front fx -----------------------------------------------------------------------
     fx = ""
     air = ""
     rnd = random.Random(99)
     # stink lines over the dishes and the trash
-    for (X, Y, Z) in ((-1.47, 1.72, 2.93), (-1.02, 1.42, 2.93), (0.74, 1.46, 2.93), (1.44, 1.66, 2.93), (-0.98, 0.86, 2.62)):
+    for (X, Y, Z) in ((-1.02, 1.68, 2.56), (-1.04, 1.40, 2.16), (0.74, 1.46, 2.93), (-0.60, 0.80, 2.62)):
         x, y = pr(X, Y, Z)
         for k in range(3):
             xx = x - 26 + k * 26
             d = f"M {xx:.0f},{y:.0f} q -15,-24 0,-48 q 15,-24 0,-48 q -15,-24 0,-48"
             air += f'<path d="{d}" fill="none" stroke="{SLIME_HL}" stroke-width="5" stroke-linecap="round" opacity="{0.75 - k * 0.12:.2f}"/>'
     # flies
-    for (X, Y, Z, n_) in ((-0.98, 1.0, 2.62, 5), (-1.47, 1.9, 2.93, 3), (1.44, 1.8, 2.93, 3), (0.74, 1.6, 2.93, 2)):
+    for (X, Y, Z, n_) in ((-0.60, 0.95, 2.62, 5), (-1.02, 1.85, 2.56, 3), (1.06, 2.75, 2.62, 2), (0.74, 1.6, 2.93, 2)):
         x0, y0 = pr(X, Y, Z)
         for _ in range(n_):
             x, y = x0 + rnd.uniform(-95, 95), y0 + rnd.uniform(-110, 40)
@@ -738,7 +792,11 @@ def build_html():
     for _ in range(46):
         x, y = rnd.uniform(60, CW - 60), rnd.uniform(500, 2300)
         fx += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.choice((2, 2.6, 3.4, 4.4))}" fill="{rnd.choice(("#FFFFFF", SKY_HL, SKYBLUE))}" opacity="{rnd.uniform(0.35, 0.85):.2f}"/>'
-    for (x, y, r) in ((178, 1870, 26), (1262, 1010, 20), (1180, 2040, 18), (300, 880, 16), (1090, 2290, 14)):
+    sxs, sys_ = star_xy
+    fx += f'<circle cx="{sxs:.0f}" cy="{sys_:.0f}" r="70" fill="url(#gBloom)"/>'
+    mh = to_screen(-226, 760 - 30)
+    for (x, y, r) in ((sxs + 30, sys_ - 32, 16), (mh[0] - 110, mh[1] - 60, 24), (mh[0] + 120, mh[1] - 120, 16), (mh[0] - 40, mh[1] - 230, 13),
+                      (1262, 1010, 20), (300, 800, 16)):
         fx += f'<path d="{P(B.star_pts(x, y, r, r * 0.2, rot=-90, n=4))}" fill="#FFFFFF" stroke="{SKYBLUE}" stroke-width="3" stroke-linejoin="round"/>'
     # edge speed lines in front + vignette
     fx += speed_lines(chest, 60, 1050, 2400, 8, ["#FFFFFF", SKY_HL], wmax=18, op=(0.35, 0.8))
@@ -746,6 +804,7 @@ def build_html():
     fx += f'<rect width="{CW}" height="300" fill="url(#gTop)"/>'
     bg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{CW}" height="{CH}" viewBox="0 0 {CW} {CH}">{defs}'
           f'<g filter="url(#wobbg)">{background(moon, chest)}</g>'
+          f'<rect width="{CW}" height="{CH}" fill="url(#gBack)"/>'
           f'{speed_lines(chest, 110, 640, 2300, 4, ["#FFFFFF", SKYBLUE, SKY_HL], wmax=13, op=(0.16, 0.5))}'
           f'{air}</svg>')
     fxs = f'<svg xmlns="http://www.w3.org/2000/svg" width="{CW}" height="{CH}" viewBox="0 0 {CW} {CH}">{fx}</svg>'
@@ -754,7 +813,8 @@ def build_html():
 html,body{{margin:0;background:#000}}
 #stage{{position:relative;width:{CW}px;height:{CH}px;overflow:hidden;background:{C_CEIL}}}
 #stage>svg{{position:absolute;left:0;top:0}}
-#fig{{transform-origin:0 0;transform:{css}}}
+#figwrap{{position:absolute;left:0;top:0;width:{CW}px;height:{CH}px;filter:url(#figFx)}}
+.figpart{{position:absolute;left:0;top:0;transform-origin:0 0}}
 </style></head><body><div id="stage">{bg}{fig_svg}{fxs}</div></body></html>"""
 
 
