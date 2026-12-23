@@ -15,6 +15,9 @@ export type Buehne = {
   umgebung?: number;
 };
 
+/** Verschluss: 0.5 = 180 Grad, der klassische Kino-Wert fuer leichte Bewegungsunschaerfe */
+export const VERSCHLUSS = 0.5;
+
 export const klemme = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 /** weicher Verlauf 0..1 zwischen den Zeitpunkten a und b */
 export const weich = (t: number, a: number, b: number) => {

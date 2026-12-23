@@ -123,7 +123,7 @@ const nacht = (akzent: string): Buehne => {
   const zeit = {value: 0};
   const o = olympia((c, g, x, y, z, s, e) => b.schein(c, g, x, y, z, s, e));
   b.scene.add(o.gruppe);
-  const baenke = [[-14, 2.2, 24, 70, 9, 0.16], [12, 3, 6, 60, 8, 0.12], [-6, 3.4, -30, 120, 12, 0.14]].map(([x, y, z, w, h, s]) => {
+  const baenke = [[-14, 4.6, 24, 70, 9, 0.16], [12, 4.1, 6, 60, 8, 0.12], [-6, 6.1, -30, 120, 12, 0.14]].map(([x, y, z, w, h, s]) => {
     const n = nebel(w, h, s, 0x3f86b8, zeit, 2.4);
     n.position.set(x, y, z);
     b.scene.add(n);
@@ -221,9 +221,9 @@ const amFenster = (akzent: string): Buehne => {
 
 /** 4a – Mopp im Gegenlicht */
 const moppGegenlicht = (akzent: string): Buehne => {
-  const {b, o, zeit, f} = wohnung(akzent, {strahl: 1.6, glanz: 0.8, mondlicht: 34, turmX: 4.2});
+  const {b, o, zeit, f} = wohnung(akzent, {strahl: 1.6, glanz: 0.8, mondlicht: 13, turmX: 4.2});
   const m = mopp(b);
-  b.strahler(MOND, 9, [-0.5, 1.4, -1.8], [-0.1, 0.1, 1.4], 0.35, 1, false);
+  b.strahler(MOND, 4, [-0.5, 1.4, -1.8], [-0.1, 0.1, 1.4], 0.35, 1, false);
   aufheller(b, 1.2, [0.6, 0.9, 3.4], [0, 0.4, 1]);
   const tropfen = new Funken(70, 0xbfe6ff);
   b.scene.add(tropfen.punkte);
@@ -531,7 +531,7 @@ const turmLeuchtet = (akzent: string): Buehne => {
   const {b, o, zeit, f} = wohnung(akzent, {turmX: 3});
   f.gruppe.visible = false;
   const {turmVon, turmBis, stern} = TEASER_MOMENT;
-  const baenke = [[2, 0.4, -58, 60, 8, 0.12], [8, 1, -100, 110, 12, 0.13]].map(([x, y, z, w, h, s]) => {
+  const baenke = [[2, 0.9, -58, 60, 8, 0.12], [8, 2.9, -100, 110, 12, 0.13]].map(([x, y, z, w, h, s]) => {
     const n = nebel(w, h, s, 0x3f86b8, zeit, 2.4);
     n.position.set(x, y, z);
     b.scene.add(n);
@@ -540,21 +540,28 @@ const turmLeuchtet = (akzent: string): Buehne => {
   const fuss = V(3, -3.2, -92);
   const ANZAHL = 3200;
   const z = Array.from({length: ANZAHL}, (_, i) => [0, 1, 2, 3, 4, 5].map((n) => Math.abs((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1)));
-  const funken = new Funken(ANZAHL);
+  const funken = new Funken(ANZAHL, undefined, 5);
   b.scene.add(funken.punkte);
+  const glut = (u: number) => {
+    const p = klemme((u - turmVon) / (turmBis - turmVon));
+    return p * p * (1.9 - 0.9 * p);
+  };
+  const stelle = (t: number) => {
+    const k = weich(t, -0.45, 2.75);
+    const zK = mix(3.0, -29, k * k * (1.6 - 0.6 * k));
+    b.kamera.position.set(mix(0.12, 0.6, k), mix(1.45, 4.2, k), zK);
+    b.kamera.lookAt(mix(1.5, 3, k), mix(5.5, 11.2, k), -92);
+    b.kamera.fov = mix(44, 46, k);
+  };
   return {
     scene: b.scene, kamera: b.kamera, umgebung: 0.05,
     bewege: (t) => {
       zeit.value = o.zeit.value = t + 26;
       baenke.forEach((n, i) => (n.position.x = [2, 8][i] + t * [0.9, -0.7][i]));
-      const glut = (u: number) => {
-        const p = klemme((u - turmVon) / (turmBis - turmVon));
-        return p * p * (1.9 - 0.9 * p);
-      };
       o.glut.value = t < turmVon ? 0 : Math.max(0.001, glut(t));
       const s = t - stern;
       o.stern(s < 0 ? 0 : s < 0.13 ? weich(s, 0, 0.13) * 1.15 : mix(1.15, 0.62, weich(s, 0.13, 0.75)) + 0.05 * Math.sin(s * 17));
-      funken.setze((i, ort) => {
+      funken.ziehe(t, b.kamera, stelle, (t, i, ort) => {
         const [a, c, d, e, g, h] = z[i];
         const ab = mix(-0.75, 1.0, a);
         const q = (t - ab) / mix(0.95, 1.25, c);
@@ -583,11 +590,6 @@ const turmLeuchtet = (akzent: string): Buehne => {
         ort.set(fuss.x + Math.cos(w) * rad * eng, fuss.y + y + (h - 0.5) * 0.8, fuss.z + Math.sin(w) * rad * eng);
         return [0.13 + 0.12 * h, 0.9 * (1 - weich(t, turmBis - 0.1 + 0.3 * d, turmBis + 0.5 + 0.4 * d))];
       });
-      const k = weich(t, -0.45, 2.75);
-      const zK = mix(3.0, -29, k * k * (1.6 - 0.6 * k));
-      b.kamera.position.set(mix(0.12, 0.6, k), mix(1.45, 4.2, k), zK);
-      b.kamera.lookAt(mix(1.5, 3, k), mix(5.5, 11.2, k), -92);
-      b.kamera.fov = mix(44, 46, k);
     },
   };
 };

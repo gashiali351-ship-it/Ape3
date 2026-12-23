@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {klemme} from './werkstatt';
+import {klemme, VERSCHLUSS} from './werkstatt';
 
 /**
  * Muenchen bei Nacht, Blick von Norden: vorn der Olympiapark mit Turm, Zeltdach und See,
@@ -399,15 +399,19 @@ export const strahlen = (b: number, h: number, richtung: [number, number, number
   return g;
 };
 
+/** Abstand zweier Belichtungen bei 30 Bildern und 5 Proben, siehe Szene3D */
+const SPUR = VERSCHLUSS / 30 / 5;
+
 /** Leuchtende Partikel. `setze` bekommt je Bild Ort, Groesse (Meter) und Helligkeit jedes Punkts. */
 export class Funken {
   readonly punkte: THREE.Points;
   private ort: THREE.BufferAttribute;
   private art: THREE.BufferAttribute;
-  constructor(readonly anzahl: number, farbe: THREE.ColorRepresentation = 0x2ea6ff) {
+  /** `spuren` > 1: jede Bahn wird zwischen zwei Belichtungen durchgezogen, siehe `ziehe` */
+  constructor(readonly anzahl: number, farbe: THREE.ColorRepresentation = 0x2ea6ff, readonly spuren = 1) {
     const geo = new THREE.BufferGeometry();
-    this.ort = new THREE.BufferAttribute(new Float32Array(anzahl * 3), 3);
-    this.art = new THREE.BufferAttribute(new Float32Array(anzahl * 2), 2);
+    this.ort = new THREE.BufferAttribute(new Float32Array(anzahl * spuren * 3), 3);
+    this.art = new THREE.BufferAttribute(new Float32Array(anzahl * spuren * 2), 2);
     geo.setAttribute('position', this.ort);
     geo.setAttribute('art', this.art);
     this.punkte = new THREE.Points(
@@ -431,6 +435,31 @@ export class Funken {
       this.ort.setXYZ(i, v.x, v.y, v.z);
       this.art.setXY(i, h > 0 ? g : 0, h);
     }
+    this.ort.needsUpdate = this.art.needsUpdate = true;
+  }
+  /**
+   * Schnelle Funken bei bewegter Kamera: Einzelne Belichtungen ergaeben Perlenketten statt Lichtspuren.
+   * Jeder Funke steht deshalb `spuren` mal im Bild, an Zwischenzeiten und so, wie die Kamera ihn dann gesehen haette.
+   */
+  ziehe(t: number, kamera: THREE.Camera, stelle: (t: number) => void, f: (t: number, i: number, ort: THREE.Vector3) => [groesse: number, hell: number]) {
+    const lage = (u: number) => {
+      stelle(u);
+      kamera.updateMatrixWorld(true);
+      return kamera.matrixWorld.clone();
+    };
+    const jetzt = lage(t);
+    const v = new THREE.Vector3();
+    for (let k = 0; k < this.spuren; k++) {
+      const u = t + ((k + 0.5) / this.spuren - 0.5) * SPUR;
+      const um = jetzt.clone().multiply(lage(u).invert());
+      for (let i = 0; i < this.anzahl; i++) {
+        const [g, h] = f(u, i, v);
+        v.applyMatrix4(um);
+        this.ort.setXYZ(k * this.anzahl + i, v.x, v.y, v.z);
+        this.art.setXY(k * this.anzahl + i, h > 0 ? g : 0, h / this.spuren);
+      }
+    }
+    stelle(t);
     this.ort.needsUpdate = this.art.needsUpdate = true;
   }
 }

@@ -5,11 +5,10 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 import {AKZENT_RESERVE, SCHRIFT} from '../config';
 import '../schrift';
 import {ladeLogo} from './schriftzug';
+import {VERSCHLUSS} from './werkstatt';
 import {SZENEN} from './szenen';
 import type {Buehne} from './werkstatt';
 
-/** Verschluss: 0.5 = 180 Grad, der klassische Kino-Wert fuer leichte Bewegungsunschaerfe */
-const VERSCHLUSS = 0.5;
 
 const halton = (i: number, basis: number) => {
   let [f, r] = [1, 0];
