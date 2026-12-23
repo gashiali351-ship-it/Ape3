@@ -89,7 +89,7 @@ export const bereiteMedium = async (quelle: string, ab = 0): Promise<Medium> => 
 };
 
 /** Schneidet das Logo zu. Schwarze und dunkelgraue Teile werden weiss, sonst verschwinden sie auf dem dunklen Grund. */
-export const bereiteLogo = async (quelle: string) => {
+export const bereiteLogo = async (quelle: string, name = 'logo.png') => {
   mkdirSync(ZIEL, {recursive: true});
   const {data, info: bild} = await sharp(quelle)
     .ensureAlpha()
@@ -106,7 +106,7 @@ export const bereiteLogo = async (quelle: string) => {
     if (l < 0.35 && (s < 0.35 || l < 0.1)) dunkel++;
   }
   if (deckend > bild.width * bild.height * 0.98) {
-    warne(`${MARKE.logo} hat keinen transparenten Hintergrund – im Outro ist ein Kasten zu sehen.`);
+    warne(`${path.basename(quelle)} hat keinen transparenten Hintergrund – im Outro ist ein Kasten zu sehen.`);
   } else if (dunkel > deckend * 0.1) {
     for (let i = 0; i < data.length; i += 4) {
       const {s, l} = hsl(data[i], data[i + 1], data[i + 2]);
@@ -114,9 +114,9 @@ export const bereiteLogo = async (quelle: string) => {
       const farbig = Math.min(1, (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2])) / 90);
       if (l < 0.5 || s < 0.35) for (let k = 0; k < 3; k++) data[i + k] = Math.round(255 + (data[i + k] - 255) * farbig);
     }
-    info(`${MARKE.logo}: dunkle Teile für den dunklen Hintergrund auf Weiß gedreht`);
+    info(`${path.basename(quelle)}: dunkle Teile für den dunklen Hintergrund auf Weiß gedreht`);
   }
-  await sharp(data, {raw: {width: bild.width, height: bild.height, channels: 4}}).png().toFile(path.join(ZIEL, 'logo.png'));
+  await sharp(data, {raw: {width: bild.width, height: bild.height, channels: 4}}).png().toFile(path.join(ZIEL, name));
 };
 
 const hsl = (r: number, g: number, b: number) => {

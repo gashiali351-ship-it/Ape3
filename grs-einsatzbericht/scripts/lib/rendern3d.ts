@@ -12,8 +12,8 @@ import {Bedienfehler, EINGABE, finde, info, PUBLIC, schritt, WURZEL} from './wer
 export type Gl = 'angle' | 'swangle';
 export const STANDARD_GL: Gl = process.env.CHROME_PFAD ? 'swangle' : 'angle';
 
-/** Rendert 3D-Szenen nach input/ki/<name>.mp4 */
-export const rendere3d = async (namen: string[], {proben = 6, parallel, skala = 1, gl = STANDARD_GL}: {proben?: number; parallel?: number; skala?: number; gl?: Gl} = {}) => {
+/** Rendert 3D-Szenen nach input/ki/<name>.mp4. Mit `logo` traegt die Figur ein anderes Logo, solche Clips brauchen einen eigenen `ordner`. */
+export const rendere3d = async (namen: string[], {proben = 6, parallel, skala = 1, gl = STANDARD_GL, ordner = path.join(EINGABE, 'ki'), logo: aufdruck}: {proben?: number; parallel?: number; skala?: number; gl?: Gl; ordner?: string; logo?: string} = {}) => {
   const falsch = namen.find((n) => !SZENEN[n]);
   if (falsch) throw new Bedienfehler(`Szene "${falsch}" gibt es nicht. Vorhanden: ${Object.keys(SZENEN).join(', ')}`);
 
@@ -27,7 +27,6 @@ export const rendere3d = async (namen: string[], {proben = 6, parallel, skala = 
   await bereiteLogo(logo);
   const akzent = await leseAkzent(logo);
   const serveUrl = await bundle({entryPoint: path.join(WURZEL, 'src/index.ts'), publicDir: PUBLIC});
-  const ordner = path.join(EINGABE, 'ki');
   mkdirSync(ordner, {recursive: true});
 
   // Ohne Grafikkarte rechnet jeder Browser auf genau einem Kern: lieber mehrere Clips nebeneinander
@@ -36,7 +35,7 @@ export const rendere3d = async (namen: string[], {proben = 6, parallel, skala = 
   const arbeiter = async () => {
     for (let name = offen.shift(); name; name = offen.shift()) {
       const start = Date.now();
-      const inputProps = {name, akzent, proben};
+      const inputProps = {name, akzent, proben, logo: aufdruck};
       const composition = await selectComposition({serveUrl, id: 'Szene3D', inputProps, browserExecutable, chromiumOptions, logLevel: 'error'});
       // Erst fertig rendern, dann umbenennen: ein Abbruch hinterlaesst nie einen halben Clip
       const teil = path.join(ordner, `.${name}.teil.mp4`);

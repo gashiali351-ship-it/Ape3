@@ -1,13 +1,13 @@
 import {Easing, interpolate, useCurrentFrame} from 'remotion';
 import {HOEHE} from '../config';
-import type {UntertitelBlock} from '../typen';
+import type {SpendeUntertitel, UntertitelBlock} from '../typen';
 
 const GEKLEMMT = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const EINBLENDEN = 6;
 const AUSBLENDEN = 4;
 
 /** Immer ein ganzer Satzteil, mittig auf 70 % Bildhoehe, Wort fuer Wort weich eingeblendet. */
-export const Untertitel: React.FC<{bloecke: UntertitelBlock[]}> = ({bloecke}) => {
+export const Untertitel: React.FC<{bloecke: (UntertitelBlock | SpendeUntertitel)[]}> = ({bloecke}) => {
   const frame = useCurrentFrame();
   const block = bloecke.find((b) => frame >= b.von && frame < b.bis);
   if (!block) return null;
@@ -38,7 +38,7 @@ export const Untertitel: React.FC<{bloecke: UntertitelBlock[]}> = ({bloecke}) =>
         });
         return (
           <span key={i}>
-            {i > 0 ? ' ' : ''}
+            {'umbruch' in wort && wort.umbruch ? <br /> : i > 0 ? ' ' : ''}
             <span style={{display: 'inline-block', opacity: p, transform: `translateY(${(1 - p) * 6}px)`}}>{wort.text}</span>
           </span>
         );

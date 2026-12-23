@@ -113,6 +113,31 @@ export const TEASER = {
   whisper: 'München schläft. Seit Jahren sorgen wir dafür, dass hier alles glänzt. Leise. Zuverlässig. Jeden Tag. Gleiches Team, neuer Name.',
 };
 
+/** Spende (npm run spende): Zeiten in Frames, Texte stehen in input/spende.json. `figur` = hier ist das Logo auf der Kleidung zu sehen */
+export const SPENDE = {
+  akzent: '#5EC8F2',
+  szenen: [
+    {name: 'spende-hook', dauer: s(2), blende: 0, zeile: 'hook', ab: 9},
+    {name: 'spende-feierabend', dauer: s(4), blende: 10, zeile: 'feierabend', ab: 8, figur: true},
+    {name: 'spende-aufstieg', dauer: 62, blende: 10, zeile: 'licht', ab: 14, figur: true},
+    // kurz geblendet, sonst sieht man zwei Lichter, bevor es sich teilt
+    {name: 'spende-stadt', dauer: 88, blende: 4},
+    {name: 'spende-fenster', dauer: 54, blende: 14, zeile: 'hier', ab: 14},
+    {name: 'spende-kind', dauer: 66, blende: 16, zeile: 'fern', ab: 14},
+    {name: 'spende-abschluss', dauer: s(3), blende: 14, zeile: 'abschluss', ab: 10, figur: true},
+  ],
+  outro: s(2),
+  maxFrames: s(20),
+  /** Impact-Frame im Hook */
+  blitz: 8,
+  /** Frames ab Beginn der Stadt-Szene: das Licht teilt sich */
+  teilung: s(1.35),
+  /** Frames ab Beginn der Fenster-Szene: drinnen wird es warm */
+  fensterAn: s(1.05),
+  lufs: -15,
+  whisper: 'Jeder Auftrag hilft doppelt. Wenn wir fertig sind, ist nicht nur deine Wohnung sauber. Ein Teil von jedem Auftrag geht an Kinder in Not. In München. Und weltweit. Sauber für dich. Gut für andere.',
+};
+
 /** Mindest- und Wunschlaengen je Szenenart (Frames). */
 export const SZENENLAENGE = {
   ki: {min: s(0.8), wunsch: s(2)},

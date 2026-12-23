@@ -88,6 +88,25 @@ export type TeaserSzene = {
   /** Fertiger Clip. Fehlt er, wird die 3D-Szene direkt gerechnet (nur fuer Standbilder) */
   medium: Medium | null;
 };
+/** `umbruch` = dieses Wort beginnt eine neue Zeile */
+export type SpendeUntertitel = {von: number; bis: number; woerter: {text: string; von: number; umbruch?: boolean}[]};
+export type SpendeDaten = {
+  gesamtFrames: number;
+  /** Beginn des Logo-Outros */
+  endeAb: number;
+  marke: {kurz: string; zeile: string; fusszeile: string; logo: string};
+  ort: string;
+  fern: string;
+  /** Grosse Texte: Startframe je Wort */
+  hook: {text: string; zeiten: number[]};
+  landung: {text: string; zeiten: number[]};
+  /** Farbe der Arbeitskleidung, immer dieselbe wie im Spuelen-Video */
+  kleidung: string;
+  szenen: TeaserSzene[];
+  untertitel: SpendeUntertitel[];
+  toene: {datei: string; ab: number; laut: number; bis?: number}[];
+  audio: {stimme: string | null; musik: string | null};
+};
 export type TeaserDaten = {
   gesamtFrames: number;
   /** Schnitt auf Schwarz */

@@ -13,6 +13,8 @@ export type Buehne = {
   belichtung?: number;
   /** Staerke der neutralen Raumspiegelung, nachts fast aus */
   umgebung?: number;
+  /** Eigene Umgebung, die sich im Metall spiegelt (sonst ein neutraler Raum) */
+  umwelt?: THREE.Scene;
 };
 
 /** Verschluss: 0.5 = 180 Grad, der klassische Kino-Wert fuer leichte Bewegungsunschaerfe */
@@ -58,6 +60,13 @@ export class Bau {
     const m = this.netz(new THREE.PlaneGeometry(b, t), mat, 0, 0, z);
     m.rotation.x = -Math.PI / 2;
     return m;
+  }
+  /** Wand aus einem Stueck mit Fensterloch. Vorderkante bei z, Rechtecke als [links, rechts, unten, oben] */
+  wandMitLoch(aussen: [number, number, number, number], loch: [number, number, number, number], tiefe: number, mat: THREE.Material, z: number) {
+    const eck = ([l, r, u, o]: number[]) => [[l, u], [r, u], [r, o], [l, o]].map(([x, y]) => new THREE.Vector2(x, y));
+    const form = new THREE.Shape(eck(aussen));
+    form.holes.push(new THREE.Path(eck(loch).reverse()));
+    return this.netz(new THREE.ExtrudeGeometry(form, {depth: tiefe, bevelEnabled: false}), mat, 0, 0, z - tiefe);
   }
   rohr(punkte: [number, number, number][], r: number, mat: THREE.Material, eltern?: THREE.Object3D) {
     const kurve = new THREE.CatmullRomCurve3(punkte.map((p) => new THREE.Vector3(...p)));
@@ -220,14 +229,15 @@ export class Bau {
   }
 
   /** Kueche im Stil der echten: dunkle Fliesen, helle Platte, Edelstahlbecken, hoher Bogenhahn. Becken um den Nullpunkt. */
-  spuelzeile(wandZ: number | null) {
+  spuelzeile(wandZ: number | null, fein = false) {
     const platte = this.mat(0xcfc8bb, 0.5);
     const [bx, bz] = [0.27, 0.21];
     // Platte mit Ausschnitt fuer das Becken
     const form = new THREE.Shape();
     form.moveTo(-2.2, -0.32).lineTo(2.2, -0.32).lineTo(2.2, 0.32).lineTo(-2.2, 0.32).closePath();
     const loch = new THREE.Path();
-    loch.moveTo(-bx, -bz).lineTo(-bx, bz).lineTo(bx, bz).lineTo(bx, -bz).closePath();
+    if (fein) loch.setFromPoints(rundeck(bx + 0.02, bz + 0.02, 0.07, 10).reverse());
+    else loch.moveTo(-bx, -bz).lineTo(-bx, bz).lineTo(bx, bz).lineTo(bx, -bz).closePath();
     form.holes.push(loch);
     const flaeche = this.netz(new THREE.ExtrudeGeometry(form, {depth: 0.045, bevelEnabled: false}), platte, 0, 0.955, 0);
     flaeche.rotation.x = Math.PI / 2;
@@ -237,6 +247,8 @@ export class Bau {
     for (let i = -3; i < 3; i++) this.kasten(0.72, 0.8, 0.02, front, i * 0.735 + 0.37, 0.5, -0.29, undefined, 0.01);
     const stahl = new THREE.MeshPhysicalMaterial({color: 0xb7bcc0, roughness: 0.3, metalness: 0.92, clearcoat: 0.2});
     const rand = this.mat(0x1b1d20, 0.35, 0.5);
+    if (fein) this.wanne(stahl, rand, bx, bz);
+    else {
     // Beckenwanne aus fuenf Flaechen
     this.kasten(bx * 2, 0.012, bz * 2, stahl, 0, 0.755, 0, undefined, 0.005);
     for (const s of [-1, 1]) {
@@ -247,6 +259,7 @@ export class Bau {
     this.kasten(bx * 2 + 0.09, 0.014, 0.045, rand, 0, 0.961, -bz - 0.022, undefined, 0.006);
     this.kasten(bx * 2 + 0.09, 0.014, 0.1, rand, 0, 0.961, bz + 0.05, undefined, 0.006);
     this.zylinder(0.045, 0.045, 0.006, this.mat(0x50565b, 0.35, 0.9), 0, 0.764, 0.02);
+    }
     // Hahn
     const hx = -0.17;
     const hz = bz + 0.055;
@@ -260,7 +273,77 @@ export class Bau {
     }
     return {stahl};
   }
+
+  /** Beckenwanne aus einem Guss fuer Nahaufnahmen: runde Ecken, Gefaelle zum Ablauf, Siebkorb */
+  private wanne(stahl: THREE.Material, rand: THREE.Material, bx: number, bz: number) {
+    const N = 14;
+    // [Hoehe, Einzug, Eckradius] von aussen oben bis zum Ablauf
+    const ringe: [number, number, number][] = [
+      [0.9635, -0.034, 0.075], [0.9665, -0.028, 0.072], [0.9665, -0.006, 0.062], [0.963, 0, 0.06], [0.95, 0.003, 0.058], [0.9, 0.007, 0.057], [0.84, 0.012, 0.056],
+      [0.795, 0.017, 0.056], [0.776, 0.024, 0.058], [0.765, 0.037, 0.06], [0.7595, 0.056, 0.062], [0.758, 0.08, 0.064],
+    ];
+    const punkte: number[] = [];
+    const ablauf = new THREE.Vector2(0, 0.02);
+    const umriss = (einzug: number, r: number) => rundeck(bx - einzug, bz - einzug, r, N);
+    for (const [y, einzug, r] of ringe) for (const p of umriss(einzug, r)) punkte.push(p.x, y, p.y);
+    const innen = umriss(0.08, 0.064);
+    // Boden: laeuft in Kreise um den Ablauf zusammen
+    for (const [q, y] of [[0.35, 0.7565], [0.7, 0.7545], [0.93, 0.753], [1, 0.7505]] as const) {
+      for (const p of innen) {
+        const w = Math.atan2(p.y - ablauf.y, p.x - ablauf.x);
+        const k = new THREE.Vector2(ablauf.x + Math.cos(w) * 0.052, ablauf.y + Math.sin(w) * 0.052).sub(p).multiplyScalar(q).add(p);
+        punkte.push(k.x, y, k.y);
+      }
+    }
+    const je = innen.length;
+    const reihen = punkte.length / 3 / je;
+    const flaechen: number[] = [];
+    for (let j = 0; j < reihen - 1; j++) for (let i = 0; i < je; i++) {
+      const [a, c, d, e] = [j * je + i, j * je + ((i + 1) % je), (j + 1) * je + i, (j + 1) * je + ((i + 1) % je)];
+      flaechen.push(a, d, c, c, d, e);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(punkte, 3));
+    geo.setIndex(flaechen);
+    geo.computeVertexNormals();
+    const blech = stahl.clone();
+    blech.side = THREE.DoubleSide;
+    // feiner Schliff: Rauheit schwankt in Schleifrichtung
+    blech.onBeforeCompile = (s) => {
+      s.vertexShader = `varying vec3 vOrt;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt = position;');
+      s.fragmentShader = `varying vec3 vOrt; float schliff(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        #define Z(q) fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453)
+        return mix(mix(Z(i), Z(i + vec2(1, 0)), f.x), mix(Z(i + vec2(0, 1)), Z(i + vec2(1, 1)), f.x), f.y); }\n${s.fragmentShader}`.replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor *= 0.78 + 0.44 * schliff(vec2(vOrt.x * 9.0, (vOrt.z + vOrt.y) * 420.0));',
+      );
+    };
+    this.netz(geo, blech, 0, 0, 0);
+    // dunkle Fuge zur Platte
+    const fuge = new THREE.Shape(rundeck(bx + 0.042, bz + 0.042, 0.082, N));
+    fuge.holes.push(new THREE.Path(rundeck(bx + 0.028, bz + 0.028, 0.072, N).reverse()));
+    this.netz(new THREE.ExtrudeGeometry(fuge, {depth: 0.0095, bevelEnabled: false}), rand, 0, 0.965, 0).rotation.x = Math.PI / 2;
+    // Ablauf mit Sieb
+    const sieb = this.mat(0x9aa2a8, 0.22, 0.95);
+    const ring = this.netz(new THREE.TorusGeometry(0.049, 0.0042, 14, 56), sieb, ablauf.x, 0.7525, ablauf.y);
+    ring.rotation.x = Math.PI / 2;
+    this.zylinder(0.047, 0.047, 0.004, this.mat(0x181b1e, 0.5, 0.6), ablauf.x, 0.744, ablauf.y);
+    for (let i = 0; i < 6; i++) {
+      const steg = this.kasten(0.088, 0.004, 0.0052, sieb, ablauf.x, 0.7495, ablauf.y, undefined, 0.0018);
+      steg.rotation.y = (i / 6) * Math.PI;
+    }
+    this.zylinder(0.013, 0.016, 0.012, sieb, ablauf.x, 0.754, ablauf.y);
+  }
 }
+
+/** Umriss eines Rechtecks mit runden Ecken, halbe Kantenlaengen a und b */
+const rundeck = (a: number, b: number, r: number, teile: number) =>
+  [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], e) =>
+    Array.from({length: teile + 1}, (_, i) => {
+      const w = ((e + i / teile) * Math.PI) / 2;
+      return new THREE.Vector2(sx * (a - r) + Math.cos(w) * r, sy * (b - r) + Math.sin(w) * r);
+    }),
+  );
 
 let hofTextur: THREE.Texture | null = null;
 const hof = () => {

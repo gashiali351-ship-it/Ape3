@@ -1,10 +1,11 @@
 import {Composition} from 'remotion';
 import {AKZENT_RESERVE, BREITE, FPS, HOEHE} from './config';
 import {Einsatzbericht} from './Einsatzbericht';
+import {Spende} from './Spende';
 import {Szene3D} from './szenen3d/Szene3D';
 import {KURZ, SZENE_SEKUNDEN} from './szenen3d/szenen';
 import {Teaser} from './Teaser';
-import type {TeaserDaten, VideoDaten} from './typen';
+import type {SpendeDaten, TeaserDaten, VideoDaten} from './typen';
 
 /** Platzhalter – die echten Daten kommen aus build/video.json (npm run vorbereiten). */
 const LEER: VideoDaten = {
@@ -31,6 +32,11 @@ const LEERER_TEASER: TeaserDaten = {
   kleidung: AKZENT_RESERVE, szenen: [{name: 'teaser-hook', von: 0, dauer: 60, nachlauf: 0, blende: 0, medium: null}], untertitel: [], toene: [], audio: {stimme: null, ambient: null},
 };
 
+const LEERE_SPENDE: SpendeDaten = {
+  gesamtFrames: 600, endeAb: 540, marke: {kurz: 'GRS', zeile: '', fusszeile: '', logo: 'medien/logo.png'}, ort: 'MÜNCHEN', fern: 'WELTWEIT', hook: {text: 'Bald.', zeiten: [9]}, landung: {text: 'Bald.', zeiten: [340]},
+  kleidung: AKZENT_RESERVE, szenen: [{name: 'spende-hook', von: 0, dauer: 60, nachlauf: 0, blende: 0, medium: null}], untertitel: [], toene: [], audio: {stimme: null, musik: null},
+};
+
 export const Root: React.FC = () => (
   <>
     <Composition
@@ -51,6 +57,16 @@ export const Root: React.FC = () => (
       fps={FPS}
       durationInFrames={LEERER_TEASER.gesamtFrames}
       defaultProps={LEERER_TEASER}
+      calculateMetadata={({props}) => ({durationInFrames: props.gesamtFrames})}
+    />
+    <Composition
+      id="Spende"
+      component={Spende}
+      width={BREITE}
+      height={HOEHE}
+      fps={FPS}
+      durationInFrames={LEERE_SPENDE.gesamtFrames}
+      defaultProps={LEERE_SPENDE}
       calculateMetadata={({props}) => ({durationInFrames: props.gesamtFrames})}
     />
     <Composition

@@ -3,7 +3,8 @@ import {FARBEN, MARKE, ZEIT} from '../config';
 
 const GEKLEMMT = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
-export const Outro: React.FC = () => {
+/** Ohne Angaben das Outro von GRS */
+export const Outro: React.FC<{logo?: string; zeile?: string; fusszeile?: string}> = ({logo: bild = 'medien/logo.png', zeile = MARKE.name, fusszeile = MARKE.fusszeile}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
 
@@ -36,7 +37,7 @@ export const Outro: React.FC = () => {
         }}
       />
       <Img
-        src={staticFile('medien/logo.png')}
+        src={staticFile(bild)}
         style={{
           position: 'absolute',
           left: 540 - 320,
@@ -75,7 +76,7 @@ export const Outro: React.FC = () => {
             padding: '0 10px',
           }}
         >
-          {MARKE.name}
+          {zeile}
         </span>
       </div>
       <div
@@ -92,7 +93,7 @@ export const Outro: React.FC = () => {
           opacity: fuss,
         }}
       >
-        {MARKE.fusszeile}
+        {fusszeile}
       </div>
     </AbsoluteFill>
   );

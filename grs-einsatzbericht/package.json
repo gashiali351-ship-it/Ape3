@@ -7,6 +7,7 @@
   "scripts": {
     "render": "tsx scripts/render.ts",
     "teaser": "tsx scripts/teaser.ts",
+    "spende": "tsx scripts/spende.ts",
     "szenen": "tsx scripts/szenen.ts",
     "vorschau": "tsx scripts/prepare.ts && remotion studio --props=build/video.json",
     "vorbereiten": "tsx scripts/prepare.ts",

@@ -21,9 +21,10 @@ const umbrich = (woerter: string[], max: number) => {
 
 /**
  * Grosser Text, Wort fuer Wort ins Bild geschlagen. Bleibt in der Safe-Zone und waehlt die Groesse selbst.
+ * `zeiten` = Startframe je Wort (statt `takt`), wenn eine Stimme den Text spricht.
  * `y` = Oberkante, `takt` = Frames zwischen zwei Woertern, `betont` = so viele letzte Woerter in Akzentfarbe.
  */
-export const Schlagzeile: React.FC<{text: string; y: number; zeilen: number; takt: number; groesse: number; ab?: number; betont?: number}> = ({
+export const Schlagzeile: React.FC<{text: string; y: number; zeilen: number; takt: number; groesse: number; ab?: number; betont?: number; zeiten?: number[] | null}> = ({
   text,
   y,
   zeilen: maxZeilen,
@@ -31,6 +32,7 @@ export const Schlagzeile: React.FC<{text: string; y: number; zeilen: number; tak
   groesse,
   ab = 0,
   betont = 1,
+  zeiten,
 }) => {
   const frame = useCurrentFrame() - ab;
   const woerter = text.toLocaleUpperCase('de-DE').split(/\s+/);
@@ -44,7 +46,8 @@ export const Schlagzeile: React.FC<{text: string; y: number; zeilen: number; tak
         <div key={z} style={{whiteSpace: 'nowrap'}}>
           {zeile.map((wort, w) => {
             const i = nr++;
-            const p = interpolate(frame - i * takt, [0, 4], [0, 1], {...GEKLEMMT, easing: Easing.out(Easing.cubic)});
+            const start = zeiten?.[i] ?? i * takt;
+            const p = interpolate(frame - start, [0, 4], [0, 1], {...GEKLEMMT, easing: Easing.out(Easing.cubic)});
             const farbe = i >= woerter.length - betont ? 'color-mix(in srgb, var(--akzent) 88%, white)' : FARBEN.weiss;
             return (
               <span
@@ -52,7 +55,7 @@ export const Schlagzeile: React.FC<{text: string; y: number; zeilen: number; tak
                 style={{
                   display: 'inline-block',
                   marginLeft: w ? px * 0.24 : 0,
-                  opacity: frame >= i * takt ? 0.35 + 0.65 * p : 0,
+                  opacity: frame >= start ? 0.35 + 0.65 * p : 0,
                   transform: `scale(${1.28 - 0.28 * p})`,
                   color: farbe,
                   WebkitTextStroke: `${px * 0.13}px ${FARBEN.tief}`,

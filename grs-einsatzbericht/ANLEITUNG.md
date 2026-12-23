@@ -105,6 +105,24 @@ Jeder Satz der Aufnahme wird automatisch auf seine Szene gelegt. Dauert er läng
 Hat Whisper ein Wort falsch verstanden: `input/teaser-untertitel.json`.
 Die 3D-Clips `teaser-…` werden beim ersten Lauf gerendert und danach wiederverwendet. Nach Änderungen in `src/szenen3d/` neu rendern: `npm run szenen -- teaser-fenster`.
 
+## Spende
+
+„Jeder Auftrag hilft doppelt“, 20 Sekunden, gleiche Figur und gleicher Stil wie das Spülen-Video.
+
+| Befehl | Was passiert |
+| --- | --- |
+| `npm run spende -- --bilder` | nur vier Standbilder nach `out/spende_bilder/` |
+| `npm run spende` | Video nach `out/`, fehlende 3D-Clips werden dabei gerechnet (beim ersten Mal dauert das) |
+| `npm run spende -- --schnell` | halbe Auflösung zum schnellen Prüfen |
+
+**Marke umschalten:** oben in `input/script.json` die Zeile `"brand": "GRS",` ergänzen. Ohne die Zeile gilt die zweite Marke. HUD, Aufdruck auf der Kleidung und Outro wechseln mit. Der Einsatzbericht bleibt davon unberührt.
+
+**Zweite Marke:** Name, Spruch, Fußzeile und Logo liegen in `input/privat/` (`marke.json` und `logo.png`). Der Ordner wird bewusst nicht auf GitHub geladen, also selbst sichern. Neues Logo: `input/privat/logo.png` ersetzen (PNG mit durchsichtigem Hintergrund), die Clips mit Aufdruck werden dann neu gerechnet.
+
+**Stimme:** Aufnahme als `input/spende-voiceover.mp3` ablegen, die Untertitel laufen dann synchron. Hat Whisper ein Wort falsch verstanden: `input/spende-untertitel.json`. Ohne Aufnahme laufen Texteinblendungen mit ruhiger, selbst erzeugter Musik.
+
+Alle Texte stehen in `input/spende.json`: `|` trennt zwei Einblendungen, `/` ist ein Zeilenumbruch. Zahlen, Prozente und Beträge lehnt das Programm ab.
+
 ## 3D-Szenen
 
 21 fertige Szenen, je 1 bis 5 Sekunden. Passende Geräusche (Klingel, Schritte, Lichtschalter …) kommen automatisch dazu, einstellbar in `src/config.ts` unter `GERAEUSCHE`:

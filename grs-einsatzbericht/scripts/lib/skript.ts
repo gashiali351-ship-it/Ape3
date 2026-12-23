@@ -64,8 +64,8 @@ export const ladeSkript = (): Skript => {
   }
 
   const kopf = (Array.isArray(roh) ? {szenen: roh} : (roh ?? {})) as Record<string, unknown>;
-  const fremd = Object.keys(kopf).find((k) => !['szenen', 'datum', 'weglassen'].includes(k));
-  if (fremd) throw new Bedienfehler(`input/script.json: unbekanntes Feld "${fremd}". Erlaubt: szenen, datum, weglassen.`);
+  const fremd = Object.keys(kopf).find((k) => !['szenen', 'datum', 'weglassen', 'brand'].includes(k));
+  if (fremd) throw new Bedienfehler(`input/script.json: unbekanntes Feld "${fremd}". Erlaubt: brand, szenen, datum, weglassen.`);
   const liste = kopf.szenen;
   const datum = (kopf.datum as string | undefined) ?? null;
   const weglassen = kopf.weglassen ?? [];

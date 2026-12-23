@@ -30,13 +30,13 @@ const VERTEX = `
   }`;
 
 /** Selbstleuchtendes Material mit Luftperspektive. `farbe` berechnet die Grundfarbe aus vP, vU, vN. */
-const stoff = (farbe: string, uniforms: Record<string, THREE.IUniform> = {}, dunst = 0.0052, extra: THREE.ShaderMaterialParameters = {}) =>
+export const stoff = (farbe: string, uniforms: Record<string, THREE.IUniform> = {}, dunst = 0.0052, extra: THREE.ShaderMaterialParameters = {}) =>
   new THREE.ShaderMaterial({
     uniforms: {uDunst: {value: new THREE.Color(DUNST)}, ...uniforms},
     vertexShader: VERTEX,
     fragmentShader: `
       uniform vec3 uDunst; varying vec3 vN; varying vec3 vP; varying vec3 vWelt; varying float vTiefe; varying vec2 vU;
-      ${Object.entries(uniforms).map(([n, u]) => `uniform ${u.value instanceof THREE.Color ? 'vec3' : 'float'} ${n};`).join('\n')}
+      ${Object.entries(uniforms).map(([n, u]) => `uniform ${u.value instanceof THREE.Color || u.value instanceof THREE.Vector3 ? 'vec3' : 'float'} ${n};`).join('\n')}
       ${RAUSCHEN}
       void main() {
         float seite = 0.3 + 0.7 * clamp(dot(normalize(vN), normalize(vec3(-0.55, 0.25, 0.75))), 0.0, 1.0);
@@ -45,6 +45,44 @@ const stoff = (farbe: string, uniforms: Record<string, THREE.IUniform> = {}, dun
         gl_FragColor = vec4(mix(c, uDunst, (1.0 - exp(-vTiefe * ${dunst.toFixed(5)})) * deckt), deckt);
       }`,
     ...extra,
+  });
+
+/** Himmel: Lichtglocke am Horizont, oben fast schwarz, wenige Sterne */
+export const nachthimmel = (glocke = 1) =>
+  new THREE.Mesh(
+    new THREE.SphereGeometry(330, 48, 32),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 p; ${RAUSCHEN}
+        void main() { vec3 r = normalize(p); float h = max(r.y, 0.0);
+          vec3 c = mix(vec3(0.010, 0.030, 0.066), vec3(0.0012, 0.003, 0.008), smoothstep(0.0, 0.42, h));
+          c += vec3(0.012, 0.034, 0.062) * ${glocke.toFixed(2)} * exp(-h * 13.0) * (1.0 + 0.7 * exp(-pow((r.x + 0.18) * 3.0, 2.0)));
+          c += vec3(0.010, 0.020, 0.034) * smoothstep(0.42, 0.75, wolke(vec2(r.x * 3.0, h * 13.0) + 3.0)) * exp(-h * 5.0);
+          vec2 z = vec2(atan(r.x, -r.z), asin(h)) * 95.0; vec2 f = fract(z) - 0.5;
+          float s = zufall(floor(z)); c += vec3(0.5, 0.65, 0.85) * step(0.976, s) * exp(-dot(f, f) * 260.0) * (s - 0.97) * 40.0 * smoothstep(0.1, 0.3, h);
+          gl_FragColor = vec4(c, 1.0); }`,
+    }),
+  );
+
+/** Alpenkette am Horizont, hinten hell, vorn dunkel */
+export const alpen = () =>
+  ([[-300, 9.5, 'vec3(0.035, 0.075, 0.135)', 1.3], [-262, 5.2, 'vec3(0.012, 0.030, 0.058)', 4.1]] as const).map(([z, hoch, grund, versatz]) => {
+    const n = 220;
+    const geo = new THREE.PlaneGeometry(520, 1, n, 1);
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    const hoehe = (x: number) => {
+      let [h, a, f] = [0, 1, 0.021];
+      for (let o = 0; o < 6; o++) (h += a * Math.abs(Math.sin(x * f + versatz * (o + 1) * 1.7)) ** 1.2), (a *= 0.52), (f *= 2.07);
+      return h * hoch;
+    };
+    for (let i = 0; i <= n; i++) {
+      p.setY(i, 1 + hoehe(p.getX(i)));
+      p.setY(i + n + 1, -4);
+    }
+    const m = new THREE.Mesh(geo, stoff(`c = ${grund} * (0.7 + 0.5 * wolke(vP.xy * 0.55)) * smoothstep(-3.0, 9.0, vP.y);`, {}, 0.0016));
+    m.position.z = z;
+    return m;
   });
 
 export type Olympia = {
@@ -121,7 +159,7 @@ const turm = (glut: THREE.IUniform<number>) => {
 
 /** Vierzackiger Glanzstern als Textur, gleiche Form wie `Funkeln` im Spuelen-Video */
 let sternBild: THREE.Texture | null = null;
-const sternTextur = () => {
+export const sternTextur = () => {
   if (sternBild) return sternBild;
   const c = document.createElement('canvas');
   c.width = c.height = 512;
@@ -141,7 +179,7 @@ const sternTextur = () => {
 };
 
 /** Deterministischer Zufall je Aufbau */
-const wuerfel = (saat: number) => () => (saat = (saat * 16807) % 2147483647) / 2147483647;
+export const wuerfel = (saat: number) => () => (saat = (saat * 16807) % 2147483647) / 2147483647;
 
 export const olympia = (hof: (farbe: THREE.ColorRepresentation, groesse: number, x: number, y: number, z: number, staerke: number, eltern: THREE.Object3D) => THREE.Sprite): Olympia => {
   const gruppe = new THREE.Group();
@@ -155,42 +193,8 @@ export const olympia = (hof: (farbe: THREE.ColorRepresentation, groesse: number,
     return m;
   };
 
-  // Himmel: Lichtglocke am Horizont, oben fast schwarz, wenige Sterne
-  const himmel = new THREE.Mesh(
-    new THREE.SphereGeometry(330, 48, 32),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false,
-      vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 p; ${RAUSCHEN}
-        void main() { vec3 r = normalize(p); float h = max(r.y, 0.0);
-          vec3 c = mix(vec3(0.010, 0.030, 0.066), vec3(0.0012, 0.003, 0.008), smoothstep(0.0, 0.42, h));
-          c += vec3(0.012, 0.034, 0.062) * exp(-h * 13.0) * (1.0 + 0.7 * exp(-pow((r.x + 0.18) * 3.0, 2.0)));
-          c += vec3(0.010, 0.020, 0.034) * smoothstep(0.42, 0.75, wolke(vec2(r.x * 3.0, h * 13.0) + 3.0)) * exp(-h * 5.0);
-          vec2 z = vec2(atan(r.x, -r.z), asin(h)) * 95.0; vec2 f = fract(z) - 0.5;
-          float s = zufall(floor(z)); c += vec3(0.5, 0.65, 0.85) * step(0.976, s) * exp(-dot(f, f) * 260.0) * (s - 0.97) * 40.0 * smoothstep(0.1, 0.3, h);
-          gl_FragColor = vec4(c, 1.0); }`,
-    }),
-  );
-  gruppe.add(himmel);
-
-  // Alpen
-  const berge = (z: number, hoch: number, grund: string, versatz: number) => {
-    const n = 220;
-    const geo = new THREE.PlaneGeometry(520, 1, n, 1);
-    const p = geo.attributes.position as THREE.BufferAttribute;
-    const hoehe = (x: number) => {
-      let [h, a, f] = [0, 1, 0.021];
-      for (let o = 0; o < 6; o++) (h += a * Math.abs(Math.sin(x * f + versatz * (o + 1) * 1.7)) ** 1.2), (a *= 0.52), (f *= 2.07);
-      return h * hoch;
-    };
-    for (let i = 0; i <= n; i++) {
-      p.setY(i, 1 + hoehe(p.getX(i)));
-      p.setY(i + n + 1, -4);
-    }
-    dazu(geo, stoff(`c = ${grund} * (0.7 + 0.5 * wolke(vP.xy * 0.55)) * smoothstep(-3.0, 9.0, vP.y);`, {}, 0.0016), 0, 0, z);
-  };
-  berge(-300, 9.5, 'vec3(0.035, 0.075, 0.135)', 1.3);
-  berge(-262, 5.2, 'vec3(0.012, 0.030, 0.058)', 4.1);
+  gruppe.add(nachthimmel());
+  for (const b of alpen()) gruppe.add(b);
 
   // Boden mit Strassenlichtern
   dazu(new THREE.PlaneGeometry(700, 420), stoff('c = vec3(0.004, 0.009, 0.017) * (0.6 + 0.8 * wolke(vP.xy * 0.4));'), 0, 0, -120).rotation.x = -Math.PI / 2;

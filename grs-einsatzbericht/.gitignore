@@ -7,3 +7,5 @@ out/*
 # Aufnahmen aus Kundenwohnungen gehoeren nie ins (oeffentliche) Repository
 input/fotos/*
 !input/fotos/.gitkeep
+# Angaben, die noch nicht oeffentlich sind (Marke, Logo und Clips mit dem Logo)
+input/privat/

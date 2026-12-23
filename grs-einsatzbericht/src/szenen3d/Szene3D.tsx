@@ -72,9 +72,9 @@ class Filmkamera {
   }
 
   /** Weiche Umgebungsspiegelung, damit Edelstahl und Lack nicht tot wirken */
-  richteEin({scene, umgebung = 0.22}: Buehne) {
+  richteEin({scene, umgebung = 0.22, umwelt}: Buehne) {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = pmrem.fromScene(umwelt ?? new RoomEnvironment(), umwelt ? 0.012 : 0.04).texture;
     scene.environmentIntensity = umgebung;
     pmrem.dispose();
   }
@@ -107,10 +107,11 @@ class Filmkamera {
   }
 }
 
-export type Szene3DProps = {name: string; akzent?: string; proben: number};
+/** `logo` = Aufdruck auf Muetze, Shirt und Wagen, relativ zum public-Ordner */
+export type Szene3DProps = {name: string; akzent?: string; proben: number; logo?: string};
 
 /** Eine animierte 3D-Szene. `npm run szenen` rendert daraus die Clips in input/ki. */
-export const Szene3D: React.FC<Szene3DProps> = ({name, akzent = AKZENT_RESERVE, proben}) => {
+export const Szene3D: React.FC<Szene3DProps> = ({name, akzent = AKZENT_RESERVE, proben, logo = 'medien/logo.png'}) => {
   const frame = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -119,13 +120,13 @@ export const Szene3D: React.FC<Szene3DProps> = ({name, akzent = AKZENT_RESERVE, 
 
   useEffect(() => {
     // Der Schriftzug wird auf Texturen gemalt, also muss die Schrift vorher da sein
-    Promise.all([ladeLogo(staticFile('medien/logo.png')), document.fonts.load(`600 40px ${SCHRIFT}`)]).then(() => {
+    Promise.all([ladeLogo(staticFile(logo)), document.fonts.load(`600 40px ${SCHRIFT}`)]).then(() => {
       const film = new Filmkamera(canvas.current!, width, height);
       const buehne = SZENEN[name](akzent);
       film.richteEin(buehne);
       setBereit({film, buehne});
     }).catch(cancelRender);
-  }, [name, akzent, width, height]);
+  }, [name, akzent, logo, width, height]);
 
   const male = useCallback(() => bereit?.film.belichte(bereit.buehne, frame / fps, fps, proben), [bereit, frame, fps, proben]);
   useLayoutEffect(() => {

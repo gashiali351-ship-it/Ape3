@@ -165,6 +165,7 @@ export class Figur {
   private brauen: THREE.Object3D[] = [];
   private augen: THREE.Object3D[] = [];
   private stulpen: THREE.Mesh[] = [];
+  private handteile: {haut: THREE.Material; latex: THREE.Material; hand: THREE.Mesh[]; bund: THREE.Mesh | null}[] = [];
   private gesicht: THREE.Mesh;
   private lachen = new THREE.Group();
   private offen: Record<'hoehle' | 'zunge' | 'zaehne' | 'lippen', THREE.Mesh>;
@@ -323,13 +324,15 @@ export class Figur {
       ober.add(bund);
       ober.add(glied([[-0.08, 0], [-0.1, 0.044], [-0.2, 0.042], [-OBERARM, 0.0385], [-OBERARM - 0.03, 0.02], [-OBERARM - 0.036, 0]], haut));
       const unter = new THREE.Group();
+      let manschette: THREE.Mesh | null = null;
       unter.add(glied([[0.036, 0], [0.025, 0.026], [0, 0.0385], [-0.07, 0.042], [-0.16, 0.034], [-UNTERARM, 0.0265], [-UNTERARM - 0.01, 0]], haut));
       if (kundin) {
         // langer Pulloveraermel bis zum Handgelenk
         ober.add(glied([[-0.1, 0], [-0.12, 0.057], [-0.2, 0.053], [-OBERARM, 0.05], [-OBERARM - 0.034, 0.034], [-OBERARM - 0.044, 0]], hemd));
         unter.add(glied([[0.046, 0], [0.032, 0.036], [0, 0.05], [-0.08, 0.051], [-0.17, 0.044], [-0.212, 0.043], [-0.23, 0.046], [-0.238, 0.04], [-0.236, 0]], hemd));
       } else {
-        unter.add(glied([[-0.168, 0], [-0.168, 0.039], [-0.2, 0.0385], [-0.235, 0.0345], [-UNTERARM, 0.0315], [-UNTERARM - 0.014, 0.022], [-UNTERARM - 0.016, 0]], latex));
+        manschette = glied([[-0.168, 0], [-0.168, 0.039], [-0.2, 0.0385], [-0.235, 0.0345], [-UNTERARM, 0.0315], [-UNTERARM - 0.014, 0.022], [-UNTERARM - 0.016, 0]], latex);
+        unter.add(manschette);
         // Stulpe zum Hochziehen, liegt im Ruhezustand unsichtbar auf dem Handschuh
         const stulpe = new THREE.Mesh(new THREE.CylinderGeometry(0.0425, 0.0365, 0.07, 32, 1, true), new THREE.MeshStandardMaterial({color: HANDSCHUH, roughness: 0.42, side: THREE.DoubleSide}));
         stulpe.visible = false;
@@ -364,6 +367,9 @@ export class Figur {
       daumen.add(d);
       hand.add(daumen);
       this.arme.push({ober, unter, hand, finger, daumen});
+      const teile: THREE.Mesh[] = [];
+      hand.traverse((o) => o instanceof THREE.Mesh && teile.push(o));
+      this.handteile.push({haut, latex, hand: teile, bund: manschette});
       gruppe.add(ober, unter, hand);
 
       // --- Beine
@@ -390,6 +396,13 @@ export class Figur {
     });
     // Die Muetze wirft keinen Schatten: das Gesicht soll in jeder Szene gleich gut zu sehen sein
     krone.castShadow = schirm.castShadow = logo.castShadow = false;
+  }
+
+  /** Handschuh an- oder ausziehen (0 = rechts, 1 = links) */
+  handschuh(nr: 0 | 1, an: boolean) {
+    const {haut, latex, hand, bund} = this.handteile[nr];
+    for (const m of hand) m.material = an ? latex : haut;
+    if (bund) bund.visible = an;
   }
 
   /** Zwei-Gelenk-IK: richtet Ober- und Unterglied so aus, dass das Ende auf `ziel` landet. */
