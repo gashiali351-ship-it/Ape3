@@ -2,7 +2,7 @@ import {random, useCurrentFrame} from 'remotion';
 import {BREITE, HOEHE, STIL} from '../config';
 
 type Props = {
-  /** radial = laufen auf einen Punkt zu (Impact, Power-up), horizontal = Fahrt */
+  /** radial = laufen auf einen Punkt zu (Impact, Action), horizontal = Fahrt */
   art: 'radial' | 'horizontal';
   /** 0..1 */
   staerke: number;

@@ -4,15 +4,13 @@ import type {VideoDaten} from '../typen';
 import {Speedlines} from './Speedlines';
 
 /**
- * Frames, an denen ein Impact sitzt:
- * harte Schnitte auf Zahlen und der Moment, in dem das Nachher-Foto erscheint.
+ * Frames, an denen ein Impact sitzt: NUR bei Zahlen – in dem Moment, in dem die Zahl einschlaegt.
+ * Kommt die Zahl gleich mit der Szene und die Szene blendet weich ein oder fliegt als Kachel rein, gibt es keinen Blitz.
  */
 export const impactFrames = (video: VideoDaten): number[] =>
   video.szenen
-    .flatMap((s) => [
-      ...(s.zahl && s.uebergang === 'hart' ? [s.von] : []),
-      ...(s.powerup ? [s.von + s.powerup.start + s.powerup.laden] : []),
-    ])
+    .filter((s) => s.zahl && (s.zahlAb > 0 || s.uebergang === 'hart'))
+    .map((s) => s.von + s.zahlAb)
     .sort((a, b) => a - b);
 
 const letzter = (frame: number, impacts: number[]) => {

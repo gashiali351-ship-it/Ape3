@@ -19,7 +19,7 @@ const PLAETZE = [
 export const Intro: React.FC<{
   titel: string;
   ziel: number[];
-  kollage: {medium: Medium; look: Look}[];
+  kollage: {medium?: Medium; look: Look; titel?: string}[];
   dauer: number;
 }> = ({titel, ziel, kollage, dauer}) => {
   const frame = useCurrentFrame();
@@ -41,7 +41,7 @@ export const Intro: React.FC<{
     >
       <Nachtkarte ziel={ziel} dauer={dauer} />
 
-      {kollage.map(({medium, look}, i) => {
+      {kollage.map(({medium, look, titel: fehlt}, i) => {
         const platz = PLAETZE[i];
         const lokal = frame - KACHEL_START[i];
         if (lokal < 0) return null;
@@ -62,11 +62,30 @@ export const Intro: React.FC<{
           >
             {/* Kacheln sind kleine Manga-Panels: gleicher Rahmen wie die grossen */}
             <PanelRahmen steg={4} rahmen={7}>
-              <Grading look={look}>
-                <MediumBild medium={medium} frames={dauer} />
-              </Grading>
+              {medium ? (
+                <Grading look={look}>
+                  <MediumBild medium={medium} frames={dauer} />
+                </Grading>
+              ) : (
+                // Datei fehlt: kein Ersatzbild, nur der Hinweis
+                <AbsoluteFill
+                  style={{
+                    background: `repeating-linear-gradient(135deg, ${FARBEN.tief} 0 16px, #0d1f38 16px 32px)`,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    fontWeight: 800,
+                    fontSize: 34,
+                    lineHeight: 1.15,
+                    padding: 12,
+                  }}
+                >
+                  <div style={{fontSize: 17, letterSpacing: 3, color: '#FFD166', marginBottom: 8}}>PLATZHALTER</div>
+                  {fehlt}
+                </AbsoluteFill>
+              )}
             </PanelRahmen>
-            {look !== 'anime' ? <EchtLabel art={medium.art} links={-6} oben={-10} groesse={22} /> : null}
+            {medium && look !== 'clip' ? <EchtLabel art={medium.art} links={-6} oben={-10} groesse={22} /> : null}
           </div>
         );
       })}

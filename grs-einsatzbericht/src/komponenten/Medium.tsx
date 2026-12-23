@@ -1,4 +1,5 @@
 import {AbsoluteFill, Freeze, Img, OffthreadVideo, staticFile} from 'remotion';
+import {clipTempo} from '../tempo';
 import type {Look, Medium} from '../typen';
 
 const FUELLEN: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', display: 'block'};
@@ -11,7 +12,7 @@ export const MediumBild: React.FC<{medium: Medium; frames: number}> = ({medium, 
 
   // Clip zu kurz? Erst sanft verlangsamen (max. halbes Tempo), dann auf dem letzten Bild stehen bleiben.
   const vorhanden = medium.frames ?? frames;
-  const tempo = Math.min(1, Math.max(0.5, vorhanden / frames));
+  const tempo = clipTempo(vorhanden, frames);
   const letztes = Math.max(0, Math.floor(vorhanden / tempo) - 2);
   return (
     <Freeze frame={letztes} active={(f) => f >= letztes}>
@@ -21,21 +22,21 @@ export const MediumBild: React.FC<{medium: Medium; frames: number}> = ({medium, 
 };
 
 const FILTER: Record<Look, string> = {
-  // Anime-Bilder bleiben kraeftig: nur einen Hauch mehr Kontrast und Saettigung
-  anime: 'contrast(1.04) saturate(1.06)',
+  // Anime-Clips bleiben kraeftig: nur einen Hauch mehr Kontrast und Saettigung
+  clip: 'contrast(1.04) saturate(1.06)',
   // bewusst nur leicht: der Dreck soll zu sehen sein und die Aufnahme echt bleiben
   vorher: 'saturate(0.78) brightness(0.9) contrast(1.06)',
   nachher: 'brightness(1.02) saturate(1.14) contrast(1.03)',
 };
 
 const TOENUNG: Record<Look, React.CSSProperties> = {
-  anime: {display: 'none'},
+  clip: {display: 'none'},
   vorher: {background: '#1d4a78', mixBlendMode: 'soft-light', opacity: 0.3},
   // Soft-Light hebt die Mitten an, ohne dass weisse Fliesen ausbrennen
   nachher: {background: '#ffd9a6', mixBlendMode: 'soft-light', opacity: 0.4},
 };
 
-/** Gemeinsames Grading: Anime kraeftig, Vorher etwas matter und kuehler, Nachher hell/warm/klar. */
+/** Gemeinsames Grading: Clips kraeftig, Vorher etwas matter und kuehler, Nachher hell/warm/klar. */
 export const Grading: React.FC<{look: Look; children: React.ReactNode}> = ({look, children}) => (
   <AbsoluteFill style={{isolation: 'isolate', overflow: 'hidden'}}>
     <AbsoluteFill style={{filter: FILTER[look]}}>{children}</AbsoluteFill>

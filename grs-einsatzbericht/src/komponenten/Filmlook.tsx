@@ -3,7 +3,7 @@ import {STIL} from '../config';
 
 const KORN_BILDER = 8;
 
-/** Vignette, Light Leaks, Filmkorn. Liegt ueber Anime-Szenen UND echten Fotos – das haelt den Look zusammen. */
+/** Vignette, Light Leaks, Filmkorn. Liegt ueber Clips UND echten Fotos – das haelt den Look zusammen. */
 export const Filmlook: React.FC = () => {
   const frame = useCurrentFrame();
   // Korn wechselt alle 2 Frames (wirkt wie 15 fps Korn, laesst sich besser komprimieren)

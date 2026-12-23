@@ -1,6 +1,6 @@
 import {AbsoluteFill, Html5Audio, Sequence, staticFile, useCurrentFrame} from 'remotion';
-import {AnimeSzene} from './anime/AnimeSzene';
 import {Buehne} from './anime/Buehne';
+import {ClipSzene} from './anime/ClipSzene';
 import {impactFrames} from './anime/Impact';
 import {AUDIO, FARBEN, SCHRIFT, ZEIT} from './config';
 import {FotoLabel, FotoSzene} from './komponenten/FotoSzene';
@@ -20,13 +20,13 @@ const aufAkzent = (hex: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? FARBEN.tief : FARBEN.weiss;
 };
 
-/** Schnee im Vordergrund: im Intro und ueber Anime-Szenen mit Schnee. Ueber echten Fotos und dem Outro ist er weg. */
+/** Schnee: im Intro und ueber Clips mit Schnee. Ueber echten Fotos, Platzhaltern und dem Outro ist er weg. */
 const schneeDeckung = ({szenen, introFrames, outroStart}: VideoDaten, frame: number) => {
   const schneit = (f: number) => {
     if (f < introFrames) return 1;
     if (f >= outroStart) return 0;
     const szene = szenen.findLast((s) => f >= s.von);
-    return szene?.typ === 'anime' && szene.schnee ? 1 : 0;
+    return szene?.typ === 'clip' && szene.schnee && szene.medium ? 1 : 0;
   };
   // weich ein- und ausblenden: Mittel ueber 17 Frames
   let summe = 0;
@@ -35,7 +35,7 @@ const schneeDeckung = ({szenen, introFrames, outroStart}: VideoDaten, frame: num
 };
 
 /**
- * Der Einsatzbericht im ANIME-MODUS (Regeln: STYLE.md).
+ * Der Einsatzbericht im ANIME-MODUS (Regeln: STYLE.md): jede Szene ein eigener Clip, Schnitt auf dem Satzanfang.
  * Die Reihenfolge der Ebenen gibt die Buehne vor – wie bei jedem anderen Format.
  */
 export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
@@ -64,11 +64,11 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
             {szenen.map((szene, i) => (
               <Sequence
                 key={i}
-                name={`${i + 1} ${szene.typ} ${szene.medium.src.split('/').pop()}`}
+                name={`${i + 1} ${szene.typ} ${szene.medium?.src.split('/').pop() ?? szene.platzhalter?.titel}`}
                 from={szene.von}
                 durationInFrames={szene.dauer + szene.nachlauf}
               >
-                {szene.typ === 'anime' ? <AnimeSzene szene={szene} index={i} /> : <FotoSzene szene={szene} index={i} />}
+                {szene.typ === 'clip' ? <ClipSzene szene={szene} index={i} /> : <FotoSzene szene={szene} index={i} />}
               </Sequence>
             ))}
           </>
@@ -76,7 +76,8 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
         drueber={
           <>
             {szenen.map((szene, i) =>
-              szene.typ === 'foto' ? (
+              // das Label ist ein Versprechen: es steht nur auf einer echten Aufnahme, nie auf einem Platzhalter
+              szene.typ === 'foto' && szene.medium && !szene.platzhalter ? (
                 <Sequence key={i} name="Label ECHTES FOTO" from={szene.von} durationInFrames={szene.dauer}>
                   <FotoLabel szene={szene} index={i} />
                 </Sequence>
@@ -84,7 +85,7 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
             )}
             {szenen.map((szene, i) =>
               szene.zahl ? (
-                <Sequence key={i} name={`Zahl ${szene.zahl}`} from={szene.von} durationInFrames={szene.dauer}>
+                <Sequence key={i} name={`Zahl ${szene.zahl}`} from={szene.von + szene.zahlAb} durationInFrames={szene.dauer - szene.zahlAb}>
                   <Zahl text={szene.zahl} />
                 </Sequence>
               ) : null,
@@ -118,8 +119,7 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
       {szenen.map((szene, i) => (
         <Sequence key={i} from={szene.von} layout="none" name="Sounds">
           {szene.kachel ? <Ton datei="klick" ab={2} laut={AUDIO.klick} /> : null}
-          {/* Power-up: Schlag im Impact-Frame, direkt danach der Shine auf dem Nachher-Foto */}
-          {szene.powerup ? <Ton datei="shine" ab={szene.powerup.start + szene.powerup.laden + 1} laut={AUDIO.shine} /> : null}
+          {szene.wischer ? <Ton datei="shine" ab={szene.wischer.start} laut={AUDIO.shine} /> : null}
         </Sequence>
       ))}
       {impacts.map((ab) => (

@@ -1,10 +1,10 @@
 import {FPS, SZENENLAENGE, ZEIT} from '../../src/config';
-import type {Szene} from '../../src/typen';
+import type {Szene, UntertitelBlock} from '../../src/typen';
 import {istClip, type SkriptSzene} from './skript';
-import {info, warne} from './werkzeug';
+import {Bedienfehler, info, warne} from './werkzeug';
 import {nackt, type Wort} from './whisper';
 
-type Plan = Pick<Szene, 'von' | 'dauer' | 'nachlauf' | 'uebergang' | 'schnitte' | 'kachel' | 'powerup'>;
+type Plan = Pick<Szene, 'von' | 'dauer' | 'nachlauf' | 'uebergang' | 'schnitte' | 'kachel' | 'wischer' | 'zahlAb'>;
 
 const EINER = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
 const ZEHNER = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
@@ -42,93 +42,160 @@ const findeStelle = (woerter: Wort[], phrase: string, ab: number): number | null
   return null;
 };
 
-export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: number): Plan[] => {
+/** Satzende: danach beginnt im Untertitel ein neuer Satz */
+const SATZENDE = /[.!?…]["“”»«]?$/;
+
+/** Eine Stelle, an der der Untertitel springt. satz = dort beginnt ein neuer Satz. */
+export type Schnittstelle = {f: number; satz: boolean; text: string};
+
+export const schnittstellen = (bloecke: UntertitelBlock[]): Schnittstelle[] =>
+  bloecke.map((b, i) => ({
+    f: b.von,
+    satz: i === 0 || SATZENDE.test(bloecke[i - 1].woerter.at(-1)?.text ?? ''),
+    text: b.woerter.map((w) => w.text).join(' '),
+  }));
+
+/** Das Intro endet mit einem Satzanfang, wenn einer in der Naehe liegt: Auch der erste Clip kommt mit einem neuen Satz. */
+export const rasteIntro = (stellen: Schnittstelle[]): number => {
+  const nah = stellen
+    .filter((s) => s.satz && s.f >= ZEIT.intro - 15 && s.f <= ZEIT.intro + 45)
+    .sort((x, y) => Math.abs(x.f - ZEIT.intro) - Math.abs(y.f - ZEIT.intro))[0];
+  return nah ? nah.f : ZEIT.intro;
+};
+
+/** Schnitt mitten im Satz: nur wenn es mehr Szenen als Saetze gibt */
+const MITTEN_IM_SATZ = 40;
+
+/**
+ * Verteilt die Szenen auf die Sprachaufnahme.
+ * Regel: Der Clip wechselt genau dann, wenn der Untertitel zum naechsten Satz springt.
+ * "bei" legt fest, mit welchem Satz eine Szene beginnt; alle anderen Szenen bekommen den Satzanfang,
+ * der ihre Laenge am naechsten an die Wunschlaenge bringt.
+ */
+export const planeSzenen = (
+  skript: SkriptSzene[],
+  woerter: Wort[],
+  stellen: Schnittstelle[],
+  storyStart: number,
+  storyEnde: number,
+): Plan[] => {
   const n = skript.length;
   const frame = (sek: number) => Math.round(sek * FPS) + ZEIT.stimmeStart;
 
-  // Steht das Vorher-Foto direkt davor schon als Panel da, startet das Power-up sofort (ohne neue Kachel)
+  // Steht das Vorher-Foto direkt davor schon im Panel, wird sofort gewischt (ohne neue Kachel)
   const direkt = skript.map((s, i) => Boolean(s.paar && i > 0 && skript[i - 1].typ === 'foto' && skript[i - 1].datei === s.paar));
   const laenge = skript.map((s, i) => {
     if (s.dauer) return {min: s.dauer * FPS, wunsch: s.dauer * FPS};
-    if (s.paar) return direkt[i] ? SZENENLAENGE.powerupDirekt : SZENENLAENGE.powerup;
+    if (s.paar) return direkt[i] ? SZENENLAENGE.wischerDirekt : SZENENLAENGE.wischer;
     if (s.typ === 'foto') return s.zahl ? {min: 105, wunsch: 115} : SZENENLAENGE.foto;
-    return s.zahl ? SZENENLAENGE.zahl : SZENENLAENGE.anime;
+    return s.zahl ? SZENENLAENGE.zahl : SZENENLAENGE.clip;
   });
   const summe = (von: number, bis: number, art: 'min' | 'wunsch') =>
     laenge.slice(von, bis).reduce((a, l) => a + l[art], 0);
 
-  // 1. Feste Punkte: "bei" (Stichwort) und Zahlen, die im Text vorkommen
-  const anker: {szene: number; frame: number}[] = [{szene: 0, frame: ZEIT.intro}];
+  // Moegliche Schnitte: jeder Sprung des Untertitels, mit etwas Abstand zu Intro und Outro
+  const kand = stellen.filter((c) => c.f >= storyStart + 20 && c.f <= storyEnde - 20);
+  const K = kand.length;
+  if (n - 1 > K) {
+    throw new Bedienfehler(
+      `Zu viele Szenen: ${n} Szenen, aber der Untertitel springt nur ${K}-mal (${kand.filter((c) => c.satz).length} Satzanfänge).\n` +
+        `  Höchstens ${kand.filter((c) => c.satz).length + 1} Szenen, wenn jeder Schnitt auf einen Satzanfang fallen soll.`,
+    );
+  }
+
+  // 1. Feste Punkte: "bei" (Stichwort) und Zahlen, die im Text vorkommen -> der Satz, in dem sie fallen
+  const fest: (number | undefined)[] = Array(n).fill(undefined);
+  let letzter = {szene: 0, k: -1};
   skript.forEach((s, i) => {
     if (i === 0) return;
     const phrase = s.bei ?? s.zahl;
     if (!phrase) return;
-    const letzter = anker.at(-1)!;
-    const stelle = findeStelle(woerter, phrase, (letzter.frame - ZEIT.stimmeStart) / FPS);
+    const ab = letzter.k >= 0 ? kand[letzter.k].f : storyStart;
+    const stelle = findeStelle(woerter, phrase, (ab - ZEIT.stimmeStart) / FPS);
     if (stelle === null) {
       if (s.bei) warne(`Szene ${s.nr}: "${s.bei}" kommt im Text (nach der vorigen Szene) nicht vor – wird automatisch platziert.`);
       return;
     }
-    const f = frame(stelle) - (s.zahl && !s.bei ? 8 : 3);
-    // Fuer ein gewuenschtes Stichwort duerfen die Szenen davor/danach bis 10 % enger werden
-    const eng = s.bei ? 0.9 : 1;
-    const passt =
-      f - letzter.frame >= summe(letzter.szene, i, 'min') * eng && storyEnde - f >= summe(i, n, 'min') * eng;
-    // Automatische Zahlen-Anker duerfen den Rhythmus nicht zerreissen
-    const rhythmus = s.bei || f - letzter.frame <= summe(letzter.szene, i, 'wunsch') * 2;
-    if (passt && rhythmus) anker.push({szene: i, frame: f});
-    else if (s.bei) warne(`Szene ${s.nr}: "${s.bei}" lässt sich zeitlich nicht treffen (zu viele Szenen davor oder danach).`);
+    const f = frame(stelle);
+    // genug Spruenge davor und danach fuer die uebrigen Szenen?
+    const passt = (k: number) => k >= 0 && k - letzter.k >= i - letzter.szene && K - 1 - k >= n - 1 - i;
+    const imSatz = kand.findLastIndex((c) => c.satz && c.f <= f + 1);
+    const imBlock = kand.findLastIndex((c) => c.f <= f + 1);
+    const k = [imSatz, imBlock].find(passt);
+    if (k === undefined) {
+      if (s.bei) warne(`Szene ${s.nr}: "${s.bei}" lässt sich zeitlich nicht treffen (zu viele Szenen davor oder danach).`);
+      return;
+    }
+    if (!s.bei) {
+      // Zahlen ohne Stichwort duerfen den Rhythmus nicht zerreissen und nie mitten in den Satz schneiden
+      const abstand = kand[k].f - ab;
+      if (!kand[k].satz || abstand > summe(letzter.szene, i, 'wunsch') * 2 || abstand < summe(letzter.szene, i, 'min') * 0.6) return;
+    }
+    fest[i] = k;
+    letzter = {szene: i, k};
   });
-  anker.push({szene: n, frame: storyEnde});
 
-  // 2. Dazwischen nach Wunschlaenge verteilen und auf Wortanfaenge einrasten
-  const start: number[] = Array(n + 1).fill(storyEnde);
-  for (let a = 0; a < anker.length - 1; a++) {
-    const {szene: s0, frame: f0} = anker[a];
-    const {szene: s1, frame: f1} = anker[a + 1];
-    const platz = f1 - f0;
-    const [min, wunsch] = [summe(s0, s1, 'min'), summe(s0, s1, 'wunsch')];
-    // zwischen Minimum und Wunsch mischen, darueber/darunter gleichmaessig strecken/stauchen
-    const m = wunsch > min ? Math.min(1, Math.max(0, (platz - min) / (wunsch - min))) : 1;
-    const roh = laenge.slice(s0, s1).map((l) => l.min + (l.wunsch - l.min) * m);
-    const faktor = platz / roh.reduce((x, y) => x + y, 0);
-    let pos = f0;
-    let f = f0;
-    for (let i = s0; i < s1; i++) {
-      start[i] = Math.round(f);
-      pos += roh[i - s0] * faktor;
-      f = pos;
-      if (i + 1 < s1) {
-        const spielraum = 10;
-        const kandidaten = woerter
-          .map((w, k) => ({f: frame(w.von) - 2, pause: k === 0 ? 1 : w.von - woerter[k - 1].bis}))
-          .filter((w) => Math.abs(w.f - pos) <= spielraum && w.f - start[i] >= laenge[i].min * Math.min(1, faktor) - 4);
-        const bester = kandidaten.sort(
-          (x, y) => Math.abs(x.f - pos) - Math.min(0.4, x.pause) * 20 - (Math.abs(y.f - pos) - Math.min(0.4, y.pause) * 20),
-        )[0];
-        if (bester) f = bester.f;
+  // 2. Alle anderen: die Aufteilung, bei der jede Szene ihrer Wunschlaenge am naechsten kommt
+  const kosten = (i: number, d: number) => {
+    const {min, wunsch} = laenge[i];
+    return ((d - wunsch) / wunsch) ** 2 + (d < min ? ((min - d) / min) ** 2 * 6 : 0);
+  };
+  const gesamt: number[][] = Array.from({length: n}, () => Array(K).fill(Infinity));
+  const vorher: number[][] = Array.from({length: n}, () => Array(K).fill(-1));
+  for (let i = 1; i < n; i++) {
+    for (let k = i - 1; k <= K - n + i; k++) {
+      if (fest[i] !== undefined && fest[i] !== k) continue;
+      const strafe = kand[k].satz ? 0 : MITTEN_IM_SATZ;
+      if (i === 1) {
+        gesamt[1][k] = kosten(0, kand[k].f - storyStart) + strafe;
+        continue;
+      }
+      for (let j = i - 2; j < k; j++) {
+        if (gesamt[i - 1][j] === Infinity) continue;
+        const c = gesamt[i - 1][j] + kosten(i - 1, kand[k].f - kand[j].f) + strafe;
+        if (c < gesamt[i][k]) {
+          gesamt[i][k] = c;
+          vorher[i][k] = j;
+        }
       }
     }
   }
+  const wahl: number[] = Array(n).fill(-1);
+  if (n > 1) {
+    let bestes = Infinity;
+    for (let k = 0; k < K; k++) {
+      const c = gesamt[n - 1][k] + kosten(n - 1, storyEnde - kand[k].f);
+      if (c < bestes) [bestes, wahl[n - 1]] = [c, k];
+    }
+    for (let i = n - 1; i > 1; i--) wahl[i - 1] = vorher[i][wahl[i]];
+  }
+  const start = [storyStart, ...wahl.slice(1).map((k) => kand[k].f), storyEnde];
 
   const dauer = skript.map((_, i) => start[i + 1] - start[i]);
-  const storySek = (storyEnde - ZEIT.intro) / FPS;
-  const empfohlen = Math.round((storyEnde - ZEIT.intro) / (summe(0, n, 'wunsch') / n));
-  info(`${n} Szenen auf ${storySek.toFixed(1)} s verteilt (Ø ${(storySek / n).toFixed(1)} s)`);
-  if (storyEnde - ZEIT.intro < summe(0, n, 'min')) {
-    warne(`Zu viele Szenen für die Länge der Aufnahme – alles wird gehetzt. Empfehlung: ca. ${empfohlen} Szenen.`);
-  } else if (storyEnde - ZEIT.intro > summe(0, n, 'wunsch') * 1.45) {
-    warne(`Wenig Material: Die Szenen stehen lange. Besser wären ca. ${empfohlen} Szenen.`);
+  const storySek = (storyEnde - storyStart) / FPS;
+  const saetze = kand.filter((c) => c.satz).length + 1;
+  info(`${n} Szenen auf ${storySek.toFixed(1)} s und ${saetze} Sätze verteilt (Ø ${(storySek / n).toFixed(1)} s) – jeder Schnitt sitzt auf einem Untertitel-Sprung`);
+  skript.forEach((s, i) => {
+    if (i > 0 && !kand[wahl[i]].satz) {
+      warne(`Szene ${s.nr} beginnt mitten im Satz (bei „${kand[wahl[i]].text}“): Hier gibt es mehr Szenen als Sätze. Eine Szene weniger, und der Schnitt sitzt auf dem Satzanfang.`);
+    } else if (dauer[i] < FPS * 1.3) {
+      warne(`Szene ${s.nr} ist nur ${(dauer[i] / FPS).toFixed(1)} s lang – der Satz ist sehr kurz. Mit der nächsten Szene zusammenlegen oder "bei" versetzen.`);
+    }
+  });
+  if (n > saetze) {
+    warne(`${n} Szenen, aber nur ${saetze} Sätze: Nicht jeder Schnitt kann auf einen Satzanfang fallen.`);
+  } else if (storyEnde - storyStart > summe(0, n, 'wunsch') * 1.45) {
+    const empfohlen = Math.min(saetze, Math.round((storyEnde - storyStart) / (summe(0, n, 'wunsch') / n)));
+    if (empfohlen > n) warne(`Wenig Material: Die Szenen stehen lange. Besser wären ca. ${empfohlen} Szenen.`);
   }
 
   // 3. Uebergaenge und Innenleben der Szenen
-  // Harte Schnitte gibt es nur bei Zahlen (dort sitzt der Impact-Frame), sonst fliessen die Bilder ineinander
+  // Clips wechseln mit einem Schnitt, genau auf dem Sprung des Untertitels. Fotos fliegen als Kachel rein.
   const uebergang = skript.map((s, i): Szene['uebergang'] => {
     if (direkt[i]) return 'hart';
-    if (i === 0 && s.typ === 'anime') return 'blur'; // aus dem Intro heraus
+    if (i === 0 && s.typ === 'clip') return 'blur'; // aus dem Intro heraus
     if (s.uebergang) return s.uebergang === 'schnitt' ? 'hart' : s.uebergang;
-    if (s.typ === 'foto') return 'kachel';
-    return s.zahl ? 'hart' : 'blende';
+    return s.typ === 'foto' ? 'kachel' : 'hart';
   });
 
   return skript.map((s, i) => {
@@ -145,22 +212,34 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
     const voll = kachel ? kachel.rein + kachel.halt + kachel.zoom : 0;
 
     let ruhig = voll; // ab hier passiert im Bild nichts Eigenes mehr
-    let powerup: Szene['powerup'];
-    if (s.paar) {
+    let wischer: Szene['wischer'];
+    // fehlt eines der beiden Fotos, steht dort ein Platzhalter: dann gibt es nichts zu wischen
+    if (s.paar && !s.fehlt && !s.paarFehlt) {
       const luft = Math.max(0, d - laenge[i].min);
-      powerup = {
-        start: voll + Math.round(ZEIT.powerupVorlauf * enge + Math.min(15, luft * 0.3)),
-        laden: Math.round(ZEIT.aufladen * enge),
+      wischer = {
+        start: voll + Math.round(ZEIT.wischerVorlauf * enge + Math.min(15, luft * 0.3)),
+        dauer: Math.round(ZEIT.wischer * enge),
         sweep: Math.round(ZEIT.sweep * enge),
       };
-      ruhig = powerup.start + powerup.laden;
+      ruhig = wischer.start + wischer.dauer;
     }
-    if (s.zahl) ruhig = Math.max(ruhig, ZEIT.zahlVerzoegerung + ZEIT.zahlRein + ZEIT.zahlHalt + ZEIT.zahlRaus);
+    // Die Zahl schlaegt ein, wenn der Untertitel zu dem Satzteil springt, in dem sie faellt ("Der Auftrag heute: | eine Spuele.")
+    let zahlAb = 0;
+    if (s.zahl) {
+      const ab = (start[i] - ZEIT.stimmeStart) / FPS - 0.05;
+      const gesprochen = findeStelle(woerter, s.zahl, ab) ?? findeStelle(woerter, s.zahl.trim().split(/\s+/).at(-1)!, ab);
+      const f = gesprochen === null ? -1 : frame(gesprochen);
+      const sprung = stellen.findLast((c) => c.f <= f + 1 && c.f >= start[i]);
+      const spaet = sprung ? sprung.f - start[i] : 0;
+      // nur wenn die Zahl danach noch stehen kann
+      if (f < start[i] + d && spaet >= 6 && d - spaet >= ZEIT.zahlVerzoegerung + ZEIT.zahlRein + 24) zahlAb = spaet;
+      ruhig = Math.max(ruhig, zahlAb + ZEIT.zahlVerzoegerung + ZEIT.zahlRein + ZEIT.zahlHalt + ZEIT.zahlRaus);
+    }
 
-    // Lange Standfotos bekommen Detail-Ausschnitte; Clips bewegen sich selbst, Anime-Szenen haben ihre Kamerafahrt
+    // Lange Standfotos bekommen Detail-Ausschnitte; Clips bewegen sich selbst
     const schnitte: number[] = [];
     const rest = d - ruhig;
-    if (s.typ === 'foto' && !istClip(s.datei) && rest > SZENENLAENGE.zwischenschnitt) {
+    if (s.typ === 'foto' && !s.fehlt && !istClip(s.datei) && rest > SZENENLAENGE.zwischenschnitt) {
       const teile = Math.max(2, Math.round(rest / SZENENLAENGE.zwischenschnitt));
       for (let k = 1; k < teile; k++) schnitte.push(Math.round(ruhig + (rest / teile) * k));
     }
@@ -175,7 +254,8 @@ export const planeSzenen = (skript: SkriptSzene[], woerter: Wort[], storyEnde: n
       uebergang: uebergang[i],
       schnitte,
       kachel,
-      powerup,
+      wischer,
+      zahlAb,
     };
   });
 };

@@ -40,11 +40,8 @@ export const STIL = {
   tinte: '#05060C',
   papier: '#FFFFFF',
 
-  /** Kamerafahrt ueber dem Anime-Bild: Hintergrund-Zoom von/bis, Figur laeuft um diesen Anteil vor */
-  kamera: {zoomVon: 1.06, zoomBis: 1.15, schwenk: 1.7, figurVorlauf: 0.05, figurSchwenk: 14},
-  /** Figur: Atmen (Anteil der Hoehe, Sekunden je Atemzug) und Schweben (px, Sekunden) */
-  atmen: {hub: 0.006, sekunden: 3.4},
-  schweben: {px: 5, sekunden: 4.6},
+  /** Clips bewegen sich selbst. Dazu kommt nur ein leichter Push-in: so viel groesser ist das Bild am Ende der Szene. */
+  pushIn: 0.04,
 
   /** Manga-Panel fuer echte Fotos (px im 1080x1920-Bild) */
   panel: {b: 1000, h: 1440, x: 540, y: 990, rahmen: 18, steg: 5, schatten: 16},
@@ -76,19 +73,19 @@ export const ZEIT = {
   kachelHalt: s(0.5),
   kachelZoom: s(0.43),
 
-  /** Vorher -> Nachher als Power-up: Vorher steht, Figur laedt Aura auf, Impact, Glanz laeuft ueber das Nachher-Foto */
-  powerupVorlauf: s(0.4),
-  aufladen: s(0.9),
+  /** Vorher/Nachher-Wischer: Vorher steht kurz, Nachher wischt von links rein, danach laeuft ein Glanz drueber */
+  wischerVorlauf: s(0.4),
+  wischer: s(0.8),
   sweep: s(0.6),
 
   /** Impact-Frame: weisser Blitz (Frames), danach Screen-Shake (Frames, Ausschlag in px) */
   blitz: 2,
   shake: 10,
   shakePx: 26,
-  /** Aura in einer Anime-Szene: startet nach so vielen Frames und ist nach so vielen voll da */
+  /** Aura ("effekt": "aura"): startet so viele Frames nach dem Schnitt und ist nach so vielen voll da */
   auraStart: 6,
   auraRein: 12,
-  /** Speedlines bei Zahlen und beim Aura-Start: so lange stehen sie */
+  /** Speedlines ("effekt": "speed"): so lange mit voller Kraft, danach laufen sie ruhiger weiter */
   speedlines: s(0.7),
 
   /** Zahlen-Momente: schlagen direkt nach dem Blitz ein */
@@ -103,13 +100,16 @@ export const ZEIT = {
   blende: 9,
 };
 
-/** Mindest- und Wunschlaengen je Szenenart (Frames). */
+/**
+ * Mindest- und Wunschlaengen je Szenenart (Frames).
+ * Geschnitten wird immer dort, wo der Untertitel zum naechsten Satz springt – die Laengen entscheiden nur, an welchem Satz.
+ */
 export const SZENENLAENGE = {
-  anime: {min: s(3), wunsch: s(3.5)},
-  zahl: {min: s(3), wunsch: s(3.5)},
+  clip: {min: s(2.2), wunsch: s(3.5)},
+  zahl: {min: s(2.6), wunsch: s(3.5)},
   foto: {min: s(2.4), wunsch: s(3)},
-  powerup: {min: s(3.6), wunsch: s(4.6)},
-  powerupDirekt: {min: s(2.6), wunsch: s(3.3)},
+  wischer: {min: s(3.3), wunsch: s(4.2)},
+  wischerDirekt: {min: s(2.4), wunsch: s(3)},
   /** Lange Standfotos bekommen Detail-Ausschnitte. Clips nie, die bewegen sich selbst. */
   zwischenschnitt: s(2.5),
 };
@@ -125,7 +125,7 @@ export const AUDIO = {
   klickIntro: 0.28,
   shine: 0.55,
   hit: 0.7,
-  /** derselbe Schlag, leiser: Impact-Frames bei Zahlen und beim Power-up */
+  /** derselbe Schlag, leiser: Impact-Frame bei Zahlen */
   impact: 0.4,
 };
 

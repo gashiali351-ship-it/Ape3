@@ -36,7 +36,9 @@ const main = async () => {
   mkdirSync(AUSGABE, {recursive: true});
   const ort = video.titel.toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu, '-');
   const tag = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Berlin'}).format(new Date());
-  const ziel = freierName(`einsatzbericht_${ort}_${tag}${optionen.schnell ? '_vorschau' : ''}`);
+  // Mit Platzhaltern ist es eine Arbeitsfassung – das steht dann auch im Dateinamen
+  const platzhalter = video.szenen.filter((s) => s.platzhalter).length;
+  const ziel = freierName(`einsatzbericht_${ort}_${tag}${platzhalter ? '_PLATZHALTER' : ''}${optionen.schnell ? '_vorschau' : ''}`);
 
   let zuletzt = -1;
   await renderMedia({
@@ -68,6 +70,9 @@ const main = async () => {
   const mb = statSync(ziel).size / 1024 / 1024;
   console.log(`\n✔ Fertig: out/${path.basename(ziel)} (${mb.toFixed(1)} MB, ${Math.round((Date.now() - start) / 1000)} s)`);
   if (warnungen.length) console.log(`\nHinweise:\n${warnungen.map((w) => `  ⚠️  ${w}`).join('\n')}`);
+  if (platzhalter) {
+    console.log(`\n⛔ ${platzhalter} von ${video.szenen.length} Szenen sind Platzhalter. Das ist eine Arbeitsfassung – NICHT posten.`);
+  }
 };
 
 main().catch(zeigeFehler);

@@ -2,7 +2,7 @@ import {useMemo} from 'react';
 import {random, useCurrentFrame} from 'remotion';
 import {BREITE, HOEHE, STIL} from '../config';
 
-/** hinten = kleine, langsame Flocken zwischen Hintergrund und Figur; vorn = grosse, schnelle vor allem */
+/** hinten = kleine, langsame Flocken (wirken fern); vorn = grosse, schnelle, leicht unscharf (wirken nah) */
 const ARTEN = {
   hinten: {anzahl: 64, radius: [1.4, 3.4], tempo: [2.2, 4.4], deckung: [0.45, 0.8], unschaerfe: 0},
   vorn: {anzahl: 24, radius: [4, 9], tempo: [5.5, 9.5], deckung: [0.5, 0.9], unschaerfe: 1.4},

@@ -48,13 +48,15 @@ export const auraSaum = (staerke: number) =>
 /**
  * Himmelblaue Aura. Liegt HINTER der Figur und wird mit ihr bewegt.
  * staerke 0..1: beim Aufladen waechst die Huelle von den Fuessen aus.
+ * hohl: fuer Clips ohne freigestellte Figur – die Mitte der Huelle bleibt frei, damit nichts ueber der Figur liegt.
  */
-export const Aura: React.FC<{kasten: Kasten; staerke: number; b: number; h: number; keim?: string}> = ({
+export const Aura: React.FC<{kasten: Kasten; staerke: number; b: number; h: number; keim?: string; hohl?: boolean}> = ({
   kasten: k,
   staerke,
   b,
   h,
   keim = 'aura',
+  hohl,
 }) => {
   const frame = useCurrentFrame();
   if (staerke <= 0.01) return null;
@@ -63,11 +65,23 @@ export const Aura: React.FC<{kasten: Kasten; staerke: number; b: number; h: numb
   const fuss = k.y + k.h;
   const mass = 0.5 + 0.5 * staerke;
   const puls = 1 + 0.035 * Math.sin(frame * 0.9);
+  const loch = hohl
+    ? `radial-gradient(ellipse ${(Math.min(k.b / 2, k.h * 0.25) + 30).toFixed(0)}px ${(k.h / 2 + 20).toFixed(0)}px at ${mitteX.toFixed(0)}px ${(k.y + k.h / 2).toFixed(0)}px, transparent 62%, #000 100%)`
+    : undefined;
 
   return (
     <svg
       viewBox={`0 0 ${b} ${h}`}
-      style={{position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', mixBlendMode: 'screen'}}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        overflow: 'visible',
+        mixBlendMode: 'screen',
+        maskImage: loch,
+        WebkitMaskImage: loch,
+      }}
     >
       <g
         transform={`translate(${mitteX} ${fuss}) scale(${mass} ${mass * puls}) translate(${-mitteX} ${-fuss})`}

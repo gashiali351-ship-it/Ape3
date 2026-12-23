@@ -1,15 +1,15 @@
 [
-  {"typ": "anime", "datei": "szene01.png", "ort": "MÜNCHEN", "effekt": "fahrt"},
-  {"typ": "anime", "datei": "szene02.png", "bei": "Dann geht es"},
-  {"typ": "anime", "datei": "szene03.png", "bei": "heute eine Spüle", "zahl": "1 SPÜLE"},
-  {"typ": "anime", "datei": "szene04.png", "bei": "Wir klingeln"},
-  {"typ": "anime", "datei": "szene05.png", "bei": "Die Tür", "schnee": false},
+  {"typ": "clip", "datei": "szene01.mp4", "ort": "MÜNCHEN", "beschreibung": "GRS-Wagen fährt vor und bremst"},
+  {"typ": "clip", "datei": "szene02.mp4", "bei": "Dann geht es", "beschreibung": "Figur geht mit Eimer die Straße entlang"},
+  {"typ": "clip", "datei": "szene03.mp4", "bei": "heute eine Spüle", "zahl": "1 SPÜLE", "beschreibung": "Totale auf das Haus"},
+  {"typ": "clip", "datei": "szene04.mp4", "bei": "Wir klingeln", "beschreibung": "Arm hebt sich, Finger klingelt, Licht geht an"},
+  {"typ": "clip", "datei": "szene05.mp4", "bei": "Die Tür", "effekt": "aura", "schnee": false, "beschreibung": "Tür geht auf, Figur winkt und tritt ein"},
   {"typ": "foto", "datei": "spuele-vorher.mp4", "phase": "vorher", "bei": "Und da steht sie"},
-  {"typ": "foto", "datei": "spuele-vorher.mp4", "phase": "vorher", "bei": "Manche würden", "ab": 4.5, "uebergang": "blende"},
-  {"typ": "anime", "datei": "szene06.png", "bei": "Null Ausreden", "zahl": "0 AUSREDEN", "schnee": false},
-  {"typ": "anime", "datei": "szene07.png", "effekt": "aura", "schnee": false},
+  {"typ": "foto", "datei": "spuele-vorher-nah.mp4", "phase": "vorher", "bei": "Manche würden", "uebergang": "blende"},
+  {"typ": "clip", "datei": "szene06.mp4", "bei": "Null Ausreden", "zahl": "0 AUSREDEN", "effekt": "speed", "schnee": false, "beschreibung": "Eimer auf die Platte, Griff zum Schwamm"},
+  {"typ": "clip", "datei": "szene07.mp4", "schnee": false, "beschreibung": "Arm kreist im Becken"},
   {"typ": "foto", "datei": "spuele-schrubben.mp4", "phase": "vorher", "bei": "Streifen für Streifen", "ab": 7.6, "uebergang": "blende"},
-  {"typ": "foto", "datei": "spuele-nachher.jpg", "phase": "nachher", "bei": "Und dann das", "paar": "spuele-vorher.jpg"},
+  {"typ": "foto", "datei": "spuele-nachher.jpg", "phase": "nachher", "bei": "Und dann das", "paar": "spuele-vorher.jpg", "effekt": "glanz"},
   {"typ": "foto", "datei": "spuele-nachher.mp4", "phase": "nachher", "bei": "Keine neue Spüle", "ab": 1.6, "uebergang": "blende"},
-  {"typ": "anime", "datei": "szene08.png", "effekt": "glanz", "schnee": false}
+  {"typ": "clip", "datei": "szene08.mp4", "schnee": false, "beschreibung": "Daumen hoch, Spüle glänzt"}
 ]
