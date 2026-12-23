@@ -4,7 +4,7 @@ import {SPENDE, ZEIT} from '../../src/config';
 import type {SpendeDaten} from '../../src/typen';
 import {planeStimme} from './stimmplan';
 import {Bedienfehler, EINGABE, warne} from './werkzeug';
-import type {Wort} from './whisper';
+import {nackt, type Wort} from './whisper';
 
 const ZEILEN = ['feierabend', 'licht', 'abschluss'] as const;
 export type SpendeText = {ort: string; fern: string; hook: string; landung: string; untertitel: Record<(typeof ZEILEN)[number], string>};
@@ -34,6 +34,11 @@ const ohneUmbruch = (x: string) => x.replace(/\s*\/\s*/g, ' ');
 /** Verteilt Text und Stimme auf die Szenen. Ohne Aufnahme bauen sich die Texte zuegig auf und stehen dann so lange wie moeglich. */
 export const planeSpende = (text: SpendeText, gehoert: Wort[] | null, dauer = 0) => {
   const [hier, fern] = text.landung.split('|').map((x) => x.trim());
+  if (gehoert) {
+    const bekannt = new Set([text.hook, text.landung, ...ZEILEN.map((z) => text.untertitel[z])].join(' ').split(/[\s|/]+/).map(nackt));
+    const fremd = gehoert.filter((w) => !bekannt.has(nackt(w.text))).map((w) => w.text);
+    if (fremd.length) warne(`Gehört, steht aber nicht in input/spende.json: "${fremd.join(' ')}". Verhört? Dann in input/spende-untertitel.json korrigieren.`);
+  }
   const stumm = !gehoert;
   // Reihenfolge = Reihenfolge der Szenen
   const alle: Record<string, string> = {hook: text.hook, feierabend: text.untertitel.feierabend, licht: text.untertitel.licht, hier, fern, abschluss: text.untertitel.abschluss};

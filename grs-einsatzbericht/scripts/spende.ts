@@ -48,7 +48,7 @@ const bereiteSpende = async (marke: Marke): Promise<SpendeDaten> => {
   let stimme: Stimme | null = null;
   let gehoert = null;
   if (aufnahme) {
-    const roh = await transkribiere(aufnahme, ['München'], {datei: path.join(EINGABE, 'spende-untertitel.json'), hinweis: SPENDE.whisper});
+    const roh = await transkribiere(aufnahme, [], {datei: path.join(EINGABE, 'spende-untertitel.json'), hinweis: SPENDE.whisper});
     const {spur, woerter} = schneideStimme(await dekodiere(aufnahme), roh, [], [], 0.3);
     stimme = bereiteStimme(spur);
     gehoert = woerter;

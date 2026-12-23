@@ -119,7 +119,7 @@ Die 3D-Clips `teaser-…` werden beim ersten Lauf gerendert und danach wiederver
 
 **Zweite Marke:** Name, Spruch, Fußzeile und Logo liegen in `input/privat/` (`marke.json` und `logo.png`). Der Ordner wird bewusst nicht auf GitHub geladen, also selbst sichern. Neues Logo: `input/privat/logo.png` ersetzen (PNG mit durchsichtigem Hintergrund), die Clips mit Aufdruck werden dann neu gerechnet.
 
-**Stimme:** Aufnahme als `input/spende-voiceover.mp3` ablegen, die Untertitel laufen dann synchron. Hat Whisper ein Wort falsch verstanden: `input/spende-untertitel.json`. Ohne Aufnahme laufen Texteinblendungen mit ruhiger, selbst erzeugter Musik.
+**Stimme:** In `input/spende-voiceover.mp3` liegt eine KI-Stimme (Qwen3-TTS, Apache-2.0-Lizenz). Für eine eigene Aufnahme die Datei ersetzen, die Untertitel laufen synchron. Hat Whisper ein Wort falsch verstanden: `input/spende-untertitel.json`. Ohne Aufnahme laufen Texteinblendungen mit ruhiger, selbst erzeugter Musik.
 
 Alle Texte stehen in `input/spende.json`: `|` trennt zwei Einblendungen, `/` ist ein Zeilenumbruch. Zahlen, Prozente und Beträge lehnt das Programm ab.
 

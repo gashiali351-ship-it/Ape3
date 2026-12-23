@@ -110,6 +110,7 @@ const speichere = (datei: string, hash: string, woerter: Wort[]) => {
 /**
  * Wort-Zeitstempel zur Sprachaufnahme. Ergebnis landet in input/untertitel.json (oder `datei`) und wird erst dann
  * neu erzeugt, wenn sich voiceover.mp3 aendert – Handkorrekturen bleiben also erhalten.
+ * `orte` nur angeben, wenn ein Einsatzort vorkommt: Whisper schreibt den Hinweis sonst als gesprochen mit.
  */
 export const transkribiere = async (voiceover: string, orte: string[], {datei = DATEI, hinweis = WHISPER.hinweis} = {}): Promise<Wort[]> => {
   const name = `input/${path.basename(datei)}`;
@@ -143,7 +144,7 @@ export const transkribiere = async (voiceover: string, orte: string[], {datei = 
     splitOnWord: true,
     printOutput: false,
     // Vokabelhilfe. Nur Ortsnamen anhaengen, keine Satzfetzen: deren Satzzeichen landen sonst mitten im Text
-    additionalArgs: [['--prompt', `Einsatzort: ${[...new Set(orte)].join(' und ')}. ${hinweis}`]],
+    additionalArgs: [['--prompt', orte.length ? `Einsatzort: ${[...new Set(orte)].join(' und ')}. ${hinweis}` : hinweis]],
   });
 
   // Whisper liefert Wortteile; ein fuehrendes Leerzeichen heisst "neues Wort"
