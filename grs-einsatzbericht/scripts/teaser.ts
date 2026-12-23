@@ -79,12 +79,15 @@ const bereiteTeaser = async (datum: string): Promise<TeaserDaten> => {
     {datei: 'schalter', ab: szenen.find((s) => s.name === 'teaser-schluessel')!.von + 16, laut: 0.5},
     {datei: 'hit', ab: muetze + TEASER.muetzeAb, laut: 0.7},
     {datei: 'zischen', ab: turm + 6, laut: 0.35},
-    {datei: 'shine', ab: stern - 2, laut: 0.8},
-  ].map((t) => ({...t, bis: endeAb}));
+    {datei: 'shine', ab: stern - 2, laut: 0.7},
+    // klingt ueber das Ende hinaus und nimmt den Stern mit hinunter zum Datum
+    {datei: 'sternfall', ab: endeAb - 6, laut: 0.75},
+  ];
   const ende = [
-    ...[...text.zieldatum].map((_, i) => ({datei: 'tipp', ab: endeAb + TEASER.tippenAb + i * TEASER.tippTakt, laut: 0.6})),
-    {datei: 'hit', ab: datumFertig, laut: 0.4},
-    {datei: 'zischen', ab: datumFertig + 34, laut: 0.3},
+    ...[...text.zieldatum].map((_, i) => ({datei: 'tipp', ab: endeAb + TEASER.tippenAb + i * TEASER.tippTakt, laut: 0.42})),
+    {datei: 'hit', ab: datumFertig, laut: 0.3},
+    {datei: 'shine', ab: datumFertig + 13, laut: 0.35},
+    {datei: 'zischen', ab: datumFertig + 34, laut: 0.25},
   ];
 
   const daten: TeaserDaten = {

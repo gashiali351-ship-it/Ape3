@@ -254,4 +254,29 @@ for (const [name, hoch] of [['tick', 1], ['tack', 0.82]] as const) {
   const wav = baue(0.14, (t, k) => hell(rausch(), k) * Math.exp(-t * 320) * 1.4 + Math.sin(TAU * 185 * t) * Math.exp(-t * 55) * 0.9 + Math.sin(TAU * 92 * t) * Math.exp(-t * 34) * 0.7, 0.7);
   schreibeWav(path.join(ASSETS, 'sfx/tipp.wav'), wav);
 }
+
+// Sternfall: der Shine-Klang schwingt lange nach, darueber rieseln Glockentoene abwaerts – traegt den Uebergang zum Datum
+{
+  const akkord = [587.33, 880, 1174.66, 1479.98, 1760].map((hz, i) => ({hz, s: 0.5 / (1 + i * 0.55), ab: 2.6 - i * 0.28}));
+  const leiter = [2349.32, 2217.46, 1975.53, 1760, 1479.98, 1318.51, 1174.66, 987.77, 880, 739.99, 659.26, 587.33];
+  const luft = tiefpass(5200);
+  const dumpf = tiefpass(900);
+  const wav = baue(
+    3.4,
+    (t, k) => {
+      const seite = k ? 1 : -1;
+      let x = 0;
+      for (const {hz, s, ab} of akkord) x += s * Math.sin(TAU * (hz + seite * 0.7) * t) * Math.exp((-t * 3) / ab) * Math.min(1, t / 0.05);
+      leiter.forEach((hz, i) => {
+        const a = t - 0.1 - i * 0.072;
+        if (a > 0) x += 0.34 * Math.sin(TAU * hz * a + 1.4 * Math.sin(TAU * hz * 2.01 * a) * Math.exp(-a * 9)) * Math.exp(-a * 5.5) * Math.min(1, a / 0.004) * (0.7 + 0.3 * seite * Math.sin(i * 1.9));
+      });
+      const r = rausch();
+      const h = luft(r, k) - dumpf(r, k);
+      return x + h * 0.55 * Math.sin(Math.PI * Math.min(1, t / 1.1)) ** 2 * Math.exp(-t * 0.9);
+    },
+    0.55,
+  );
+  schreibeWav(path.join(ASSETS, 'sfx/sternfall.wav'), wav);
+}
 console.log('assets/ neu erzeugt');

@@ -101,8 +101,12 @@ export const TEASER = {
   muetzeAb: s(1.6),
   /** Frames ab Beginn der Turm-Szene */
   stern: s(2.15),
-  /** nach dem Schnitt auf Schwarz: halbe Sekunde Stille, dann tippt das Datum */
-  tippenAb: s(0.5),
+  /** Ort der Turmspitze im Bild, sobald die Kamera steht (px). Dort uebernimmt der gezeichnete Stern. */
+  spitze: {x: 540, y: 451},
+  /** So lange blendet der Turm unter dem Datum aus, waehrend sich der Stern loest */
+  uebergang: s(0.8),
+  /** ab `endeAb`: der Stern ist unten angekommen und schreibt das Datum */
+  tippenAb: s(0.87),
   tippTakt: 4,
   /** Endlautstaerke, wie beim Einsatzbericht */
   lufs: -15,

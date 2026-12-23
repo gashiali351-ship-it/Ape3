@@ -90,7 +90,7 @@ Alle Texte stehen in `input/trailer.json`:
 
 Das Ankündigungsvideo mit Countdown läuft getrennt vom Einsatzbericht.
 
-1. Aufnahme als `input/teaser-voiceover.mp3` ablegen. Fehlt sie, läuft der Teaser ohne Stimme und mit geschätzten Untertitel-Zeiten.
+1. In `input/teaser-voiceover.mp3` liegt eine KI-Stimme (Qwen3-TTS, Apache-2.0-Lizenz). Für eine eigene Aufnahme die Datei einfach ersetzen. Fehlt sie ganz, läuft der Teaser ohne Stimme und mit geschätzten Untertitel-Zeiten.
 2. `npm run teaser` ausführen. Datum und „NOCH X TAGE“ rechnen sich jeden Tag neu aus. Ergebnis: `out/teaser_[Datum].mp4`
 
 | Befehl | Wirkung |

@@ -64,6 +64,14 @@ export const rasteEin = (woerter: Wort[], pausen: Pause[]): Wort[] => {
     const [neuVon, neuBis] = [anker[i].t, anker[i + 1]?.t ?? Math.max(schluss, anker[i].t + 0.2)];
     const f = altBis > altVon ? (neuBis - neuVon) / (altBis - altVon) : 1;
     const schiebe = (t: number) => Math.round((neuVon + (t - altVon) * f) * 100) / 100;
+    // Beginnt ein Wort erst in der Pause danach, hat Whisper den Takt verloren: Woerter nach Laenge auf das Gesprochene verteilen
+    const stille = anker[i + 1]?.ende;
+    if (stille !== undefined && stille > neuVon && teil.some((w) => schiebe(w.von) > stille - 0.08)) {
+      const laenge = teil.map((w) => w.text.length + 1);
+      const summe = laenge.reduce((a, b) => a + b, 0);
+      const ab = (k: number) => Math.round((neuVon + ((stille - neuVon) * laenge.slice(0, k).reduce((a, b) => a + b, 0)) / summe) * 100) / 100;
+      return teil.map((w, k) => ({...w, von: ab(k), bis: ab(k + 1)}));
+    }
     return teil.map((w, k) => ({
       ...w,
       von: schiebe(w.von),

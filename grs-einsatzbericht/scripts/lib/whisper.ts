@@ -148,9 +148,16 @@ export const transkribiere = async (voiceover: string, orte: string[], {datei = 
 
   // Whisper liefert Wortteile; ein fuehrendes Leerzeichen heisst "neues Wort"
   const woerter: Wort[] = [];
+  // In Stille erfindet Whisper gern Regieanweisungen: "[Musik]", "[Siehe Video ...]", auch ueber mehrere Woerter
+  let klammer = false;
   for (const {text, offsets} of transcription) {
     const sauber = text.trim();
-    if (!sauber || /^[[(].*[\])]$/.test(sauber)) continue;
+    if (/^[[(]/.test(sauber)) klammer = true;
+    if (klammer) {
+      if (/[\])][.,!?]?$/.test(sauber)) klammer = false;
+      continue;
+    }
+    if (!sauber) continue;
     const vorher = woerter.at(-1);
     if (vorher && (!text.startsWith(' ') || !/[\p{L}\p{N}]/u.test(sauber))) {
       vorher.text += sauber;

@@ -166,7 +166,7 @@ export const planeTeaser = (text: TeaserText, gehoert: Wort[] | null, dauer = 0)
 
   let von = 0;
   const szenen = TEASER.szenen.map((s, i) => {
-    const eintrag = {name: s.name, von, dauer: laengen[i], nachlauf: TEASER.szenen[i + 1]?.blende ?? 0, blende: s.blende};
+    const eintrag = {name: s.name, von, dauer: laengen[i], nachlauf: TEASER.szenen[i + 1]?.blende ?? TEASER.uebergang, blende: s.blende};
     von += laengen[i];
     return eintrag;
   });

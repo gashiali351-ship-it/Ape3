@@ -10,9 +10,9 @@ const weich = (t: number, a: number, b: number) => {
 
 export type AmbientPlan = {
   gesamtFrames: number;
-  /** Schnitt auf Schwarz: ab hier absolute Stille ... */
+  /** Der Turm blendet aus: ab hier sinkt der Klang ... */
   endeAb: number;
-  /** ... bis hierhin, dann nur noch ein leiser Nachklang */
+  /** ... bis hierhin fast auf null, danach traegt ein leiser Nachklang das Datum */
   tippenAb: number;
   /** Spannung waechst bis zu diesem Frame (Turmspitze) */
   hoehepunkt: number;
@@ -53,10 +53,11 @@ export const baueAmbient = (plan: AmbientPlan): Stereo => {
       const t = i / RATE;
       const r = rausch();
       // Spielzeit im Film, nach der Stille nur noch Nachklang
-      const film = t < ende ? Math.min(1, 0.35 + t / 1.2) * Math.min(1, (ende - t) / 0.03) : 0;
-      const nach = t > tippen ? weich(t, tippen + 1.2, tippen + 2.4) * Math.min(1, (plan.gesamtFrames / FPS - t) / 0.6) : 0;
+      // nach dem Stern loest sich die Spannung, statt auf dem Hoehepunkt abzureissen
+      const film = Math.min(1, 0.35 + t / 1.2) * (1 - 0.45 * weich(t, hoch + 0.1, ende)) * (1 - weich(t, ende - 0.25, tippen + 0.25)) ** 1.5;
+      const nach = weich(t, tippen - 0.1, tippen + 1.9) * Math.min(1, (plan.gesamtFrames / FPS - t) / 0.6);
       if (film === 0 && nach === 0) continue;
-      const spannung = weich(t, ab, hoch);
+      const spannung = weich(t, ab, hoch) * (1 - 0.55 * weich(t, hoch, ende + 0.2));
       const atem = 0.78 + 0.22 * Math.sin(TAU * 0.16 * t - 1.2);
       let x = 0;
       for (const [hz, s, v] of bass) x += s * Math.sin(TAU * (hz + (seite * v) / 2) * t + hz) * (hz > 100 ? 0.65 + 0.35 * Math.sin(TAU * (0.07 + hz / 4000) * t + seite) : 1);
