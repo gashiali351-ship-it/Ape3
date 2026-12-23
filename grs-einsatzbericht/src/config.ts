@@ -104,8 +104,10 @@ export const AUDIO = {
   spulen: 0.55,
   plopp: 0.5,
   /** Musik im Trailer: Montage lauter, beim Standbild fast weg (dB) */
-  musikMontageDb: 7,
+  musikMontageDb: 10,
   musikFrageDb: -12,
+  /** Musik beim Aufruf (dB) */
+  musikAufrufDb: 9,
 };
 
 export const WHISPER = {

@@ -127,7 +127,7 @@ export const bereiteMusik = async (
 
   const blende = Math.min(RATE, Math.floor(laenge / 4));
   const schleife = laenge - blende;
-  const ein = 0.4 * RATE;
+  const ein = 0.05 * RATE;
   const aus = 1.5 * RATE;
   return quelle.map((k) => {
     const ziel = new Float32Array(n);

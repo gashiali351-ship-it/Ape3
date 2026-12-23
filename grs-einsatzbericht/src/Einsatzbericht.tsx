@@ -40,7 +40,8 @@ export const Einsatzbericht: React.FC<VideoDaten> = (video) => {
       {trailer ? (
         <Sequence name="Trailer" durationInFrames={TRAILER_LAENGE}>
           <Trailer daten={trailer} />
-          {SCHNITTE.slice(1).map((ab) => (
+          {/* auch bei Frame 0: das Video beginnt mit einem Schlag, nicht mit Stille */}
+          {SCHNITTE.map((ab) => (
             <Ton key={ab} datei="schlag" ab={ab} laut={AUDIO.schlag} />
           ))}
           <Ton datei="zischen" ab={SCHNITTE[1] - 4} laut={AUDIO.zischen} />

@@ -27,14 +27,18 @@ export const legeSchriftAb = () => {
   }
 };
 
+const GEKLEMMT = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 /** Musik im Trailer: Montage laut, Standbild und Rueckspulen fast still, zur Story wieder normal */
 const trailerPegel = (frame: number) =>
   interpolate(
     frame,
     [MONTAGE_FRAMES - 1, MONTAGE_FRAMES + 3, TRAILER_FRAMES - TRAILER.tafel, TRAILER_FRAMES],
     [AUDIO.musikMontageDb, AUDIO.musikFrageDb, AUDIO.musikFrageDb, 0],
-    {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
+    GEKLEMMT,
   );
+/** Beim Aufruf spricht niemand: Musik traegt die vier Sekunden bis zum Logo */
+const aufrufPegel = (frame: number) =>
+  interpolate(frame, [0, 10, AUFRUF_FRAMES, AUFRUF_FRAMES + 20], [0, AUDIO.musikAufrufDb, AUDIO.musikAufrufDb, 0], GEKLEMMT);
 
 /** Liest /input, bereitet alles auf und schreibt build/video.json. */
 export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<VideoDaten> => {
@@ -112,7 +116,8 @@ export const bereiteVor = async (optionen: {datum?: string} = {}): Promise<Video
   schritt('Musik mischen');
   schreibeWav(path.join(PUBLIC, 'stimme.wav'), stimme.spur);
   if (musikDatei) {
-    schreibeWav(path.join(PUBLIC, 'musik.wav'), await bereiteMusik(musikDatei, gesamtFrames, stimme, storyAb + ZEIT.stimmeStart, trailer ? trailerPegel : undefined));
+    const pegel = (f: number) => (trailer ? trailerPegel(f) : 0) + (aufruf ? aufrufPegel(f - storyAb - storyEnde) : 0);
+    schreibeWav(path.join(PUBLIC, 'musik.wav'), await bereiteMusik(musikDatei, gesamtFrames, stimme, storyAb + ZEIT.stimmeStart, pegel));
     info('Musik -18 dB, unter der Stimme geduckt');
   }
 
